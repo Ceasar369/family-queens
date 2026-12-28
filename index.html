@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Family Queens</title>
+<meta name="description" content="A queens puzzle race for three players.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#8c1c3a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%238c1c3a'/%3E%3Cpath fill='%23ffd23f' d='M6.500 16 5.200 9.500l3.600 2.600L12 7l3.200 5.100 3.600-2.600L17.500 16z'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1c0a11);--ink:light-dark(#2b0a15,#ffeef0);--soft:light-dark(#fde6e9,#35131f);--mute:light-dark(#7a4a57,#d3a3b0);--line:light-dark(#f0c3cb,#5a2636);--wine:#8c1c3a;--step:#a93051;--sun:#ffd23f;--bad:#d3122e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Abril Fatface",Georgia,serif;font-weight:400;line-height:1.08;margin:0}h2{font-size:26px}p{margin:0}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px;padding:8px 14px;font-weight:600}
+button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid var(--sun);outline-offset:2px;box-shadow:0 0 0 2px #2b0a15}
+.go{background:var(--sun);color:#2b0a15;font-weight:700;font-size:18px;min-height:56px;width:100%}.alt{background:var(--soft)}
+.wrap{width:min(100%,680px);margin:auto;padding:24px 16px}.mute{color:var(--mute);font-size:14px}
+#msg{background:var(--sun);color:#2b0a15;padding:10px 16px;text-align:center;font-weight:600;font-size:15px}
+svg{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<p id="msg" role="status" hidden></p>
+
+<style>
+.band{background:var(--wine);color:#fff}.band .wrap{padding-bottom:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.top h1{font-size:clamp(30px,8vw,42px)}
+.top button{background:#fff;color:var(--wine)}
+#podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;margin-top:20px;min-height:236px}
+.spot{display:flex;flex-direction:column;align-items:center;text-align:center;color:#fff;padding:0;border-radius:0;font-weight:600}
+.spot b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:6px 0 8px}
+.spot i{font-style:normal;width:100%;background:var(--step);border-radius:14px 14px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:height .5s}
+.spot .num{font-size:34px}.spot small{font-size:14px}.r1 i{height:116px}.r2 i{height:88px}.r3 i{height:68px}
+.r1.lead i{background:var(--sun);color:#2b0a15}
+.join u{width:72px;height:72px;border:2px dashed #fff;border-radius:50%;display:grid;place-items:center;text-decoration:none;font-size:32px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--soft);border-radius:14px;padding:4px;gap:4px}
+.seg button[aria-pressed=true]{background:var(--wine);color:#fff}
+.lvl{display:flex;align-items:center;justify-content:space-between;margin:18px 0 4px}.lvl button{background:var(--soft);width:52px;font-size:22px;padding:0}
+.lvl .num{font-size:32px;text-align:center}
+.who{list-style:none;margin:16px 0;padding:0}.who li{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.who b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who em{font-style:normal;font-weight:700;background:var(--sun);color:#2b0a15;border-radius:9px;padding:2px 9px}
+.me{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}.me span{overflow:hidden;text-overflow:ellipsis}.me div{flex:none}
+.me button{text-decoration:underline;padding:8px}
+</style>
+<main id="home" hidden>
+ <div class="band"><div class="wrap"><div class="top"><h1>Family Queens</h1><button id="invite" hidden>Invite</button></div><div id="podium"></div></div></div>
+ <div class="wrap">
+  <div class="seg" id="seg"></div>
+  <div id="pickbox"></div>
+  <button class="go" id="play">Play</button>
+  <p class="mute" id="playnote" style="text-align:center;margin-top:8px"></p>
+  <div class="me" id="me"></div>
+ </div>
+
+<style>
+#recent{margin-top:12px}#recent table{width:100%;border-collapse:collapse;table-layout:fixed}#recent td,#recent th{padding:10px 4px;border-top:1px solid var(--line);text-align:center;font-weight:400;font-variant-numeric:tabular-nums}
+#recent th:first-child{text-align:left;font-weight:600}#recent thead th{border:0}#recent thead svg{margin:auto}
+#recent td b{display:block;font-size:14px;color:var(--mute);font-weight:600}#recent td.w{background:var(--soft)}
+.rules{display:grid;gap:16px;margin:14px 0 0;padding:0;list-style:none}.rules li{display:grid;grid-template-columns:92px 1fr;gap:16px;align-items:center}
+.how{background:var(--soft)}
+</style>
+ <div class="wrap" style="padding-top:0"><h2>Results</h2><div id="recent"></div></div>
+ <div class="how"><div class="wrap"><h2>How to play</h2><div class="rulesbox"></div></div></div>
+</main>
+
+<style>
+#who h2,#edit h2{font-size:34px;margin:12px 0 20px}.seats{display:grid;gap:12px}.deep{background:var(--wine);color:#fff}.deep .mute{color:#ffd9df}#who h1,#start h1{font-size:clamp(40px,12vw,60px);margin:8px 0 28px}#who h2{font-size:26px;margin:0 0 14px}.crown svg{width:96px;color:var(--sun)}
+.seats button{color:var(--ink);display:flex;align-items:center;gap:16px;background:var(--soft);padding:12px 16px;font-size:19px;text-align:left;min-height:88px}
+.seats u{width:60px;height:60px;border:2px dashed var(--mute);border-radius:50%;display:grid;place-items:center;text-decoration:none;font-size:28px}
+#edit svg{margin:auto}#edit label{font-weight:600;display:block;margin:18px 0 8px}
+#name{width:100%;font-size:18px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
+.pick{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}.pick.f{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pick button{padding:4px;display:grid;place-items:center;min-height:44px;border:3px solid transparent}.pick button[aria-pressed=true]{border-color:var(--ink)}
+.pick i{width:100%;max-width:38px;aspect-ratio:1;border-radius:50%}
+</style>
+<main id="start" class="wrap" hidden><span class="crown"></span><h1>Family Queens</h1><p style="font-size:18px;margin-bottom:22px">A queens puzzle race for three.</p><button class="go" id="newroom">Start a new family</button><p class="mute" style="margin-top:16px">Joining someone? Open the full link they sent you instead.</p></main>
+<main id="who" class="wrap" hidden><span class="crown"></span><h1>Family Queens</h1><h2>Who’s playing?</h2><div class="seats" id="seats"></div><p class="mute" style="margin-top:16px">Pick your seat on your own phone, or pass one phone around.</p></main>
+<main id="edit" class="wrap" hidden><h2 id="edith">Your player</h2><div id="look"></div>
+ <form id="form"><label for="name">Name</label><input id="name" maxlength="12" autocomplete="off" required>
+ <label>Colour</label><div class="pick" id="cols"></div><label>Face</label><div class="pick f" id="faces"></div>
+ <button class="go" id="save" style="margin-top:22px">Save</button></form><button id="cancel" type="button" style="width:100%;margin-top:8px">Cancel</button></main>
+
+<style>
+#game{width:min(100%,552px);margin:auto;padding:10px 16px 28px}
+.bar{display:flex;align-items:center;gap:4px}.bar .num{font-size:22px;flex:1;white-space:nowrap}.bar button{padding:8px;min-width:44px;font-size:19px;display:grid;place-items:center}
+#clock{font-size:26px;flex:none;font-variant-numeric:tabular-nums;font-family:Figtree;font-weight:700}
+#race{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 12px}#race div{display:flex;gap:8px;align-items:center;font-size:14px;line-height:1.3}
+#race b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#race span{flex:1}
+#board{display:grid;border:3px solid #2b0a15;border-radius:12px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;background:#2b0a15}
+.c{all:unset;box-sizing:border-box;aspect-ratio:1;display:grid;place-items:center;cursor:pointer;color:#2b0a15;border:0 solid #2b0a15;border-right:1px solid #2b0a1566;border-bottom:1px solid #2b0a1566;position:relative;-webkit-tap-highlight-color:transparent}
+.c.R{border-right:3px solid #2b0a15}.c.D{border-bottom:3px solid #2b0a15}.c.L0{border-right:0}.c.L1{border-bottom:0}
+.c:focus-visible{box-shadow:inset 0 0 0 3px #2b0a15,inset 0 0 0 6px #fff}
+.c svg{width:72%;height:72%;pointer-events:none}.c.q svg{animation:pop .18s}.c.x svg{width:34%;height:34%;opacity:.75}
+@keyframes pop{from{transform:scale(.4)}70%{transform:scale(1.15)}}
+.c.bad::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,#d3122e99 0 3px,transparent 3px 9px)}.c.bad.q svg{color:#a80520;position:relative}
+.hinting .c:not(.see):not(.el)::after{content:"";position:absolute;inset:0;background:#2b0a1599}
+.hinting .c.see{box-shadow:inset 0 0 0 3px #fff}.hinting .c.el::after{content:"";position:absolute;inset:26%;border-radius:50%;background:#2b0a15}
+.won .c.q svg{animation:hop .5s calc(var(--r)*70ms) both}@keyframes hop{40%{transform:translateY(-22%)}}
+#tip{min-height:48px;padding:10px 0;font-weight:600;text-align:center;text-wrap:balance}
+.keys{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.keys button{background:var(--soft);min-height:52px}.keys #hint{background:var(--wine);color:#fff}
+#done h2{font-size:32px;text-align:center;margin-top:18px}#done>p{text-align:center}#done .alt{width:100%;margin-top:8px}
+dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);width:min(440px,calc(100vw - 24px));padding:20px;max-height:calc(100% - 24px)}dialog::backdrop{background:#2b0a15b3}
+dialog .go,dialog .alt{margin-top:16px;width:100%}
+.tog{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.tog span{flex:1}.tog input{width:24px;height:24px;accent-color:var(--wine)}
+</style>
+<main id="game" hidden>
+ <div class="bar"><button id="back" aria-label="Back to scores">←</button><span class="num" id="gname"></span><span id="clock" role="timer">0:00</span><button id="help" aria-label="Rules">?</button><button id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div>
+ <div id="race"></div>
+ <div id="board" role="group" aria-label="Queens board"></div>
+ <p id="tip" role="status"></p>
+ <div class="keys" id="keys"><button id="undo">Undo</button><button id="clear">Clear</button><button id="hint">Hint</button></div>
+ <div id="done" hidden></div>
+</main>
+<dialog id="rules" aria-label="Rules"><h2>How to play</h2><div class="rulesbox"></div><button class="go" id="rulesok">Got it</button></dialog>
+<dialog id="set" aria-label="Settings"><h2>Settings</h2>
+ <label class="tog"><span><b>Show mistakes</b><br><span class="mute">Red stripes when two queens clash</span></span><input type="checkbox" id="ck"></label>
+ <label class="tog"><span><b>Place X’s for me</b><br><span class="mute">Crosses out squares a queen blocks</span></span><input type="checkbox" id="ax"></label>
+ <button class="alt" id="quit">Give up and see the answer (0 points)</button><button class="go" id="setok">Done</button></dialog>
+
+<script src="mqtt.min.js"></script>
+<script src="net.js"></script>
+<script>
+// Finds the next move a person could make by logic alone. Used to grade levels and to give hints.
+// N: board side. R: region number of each cell. queens: cells holding a queen. out(c): true if cell c is crossed out.
+function neighbours(N, c) {
+  const r = c / N | 0, k = c % N, a = [];
+  for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++)
+    if ((i || j) && r + i >= 0 && r + i < N && k + j >= 0 && k + j < N) a.push((r + i) * N + k + j);
+  return a;
+}
+function boardInfo(N, R) {
+  const units = Array.from({ length: 3 * N }, () => []), of = [], hits = [];
+  for (let c = 0; c < N * N; c++) {
+    of.push([c / N | 0, N + c % N, 2 * N + R[c]]);
+    of[c].forEach(u => units[u].push(c));
+  }
+  for (let c = 0; c < N * N; c++) {
+    const s = new Uint8Array(N * N);
+    of[c].forEach(u => units[u].forEach(x => s[x] = 1));
+    neighbours(N, c).forEach(x => s[x] = 1);
+    s[c] = 0; hits.push(s);
+  }
+  return { N, R, units, of, hits };
+}
+function nextMove(B, queens, out) {
+  const { N, units, of, hits } = B, n2 = N * N, open = new Uint8Array(n2), full = new Uint8Array(3 * N);
+  for (let c = 0; c < n2; c++) open[c] = !out(c) && !queens.some(q => q === c || hits[q][c]);
+  queens.forEach(q => of[q].forEach(u => full[u] = 1));
+  const left = units.map((u, i) => full[i] ? null : u.filter(c => open[c]));
+  const todo = [...left.keys()].filter(u => left[u]).sort((a, b) => left[a].length - left[b].length || b - a);
+  for (const u of todo) if (left[u].length === 1) return { k: 'one', u, cell: left[u][0], see: left[u] };
+  if (todo.some(u => !left[u].length)) return null;
+  // Every open cell of a colour lies in one row or column, or the other way round.
+  for (const u of todo) for (const v of of[left[u][0]]) {
+    if (v === u || (u < 2 * N && v < 2 * N) || !left[u].every(c => of[c].includes(v))) continue;
+    const el = left[v].filter(c => !left[u].includes(c));
+    if (el.length) return { k: u >= 2 * N ? 'line' : 'own', u, v, see: left[u], el };
+  }
+  // A queen here would block every open cell of some row, column or colour.
+  for (const u of todo) {
+    const el = [];
+    for (let c = 0; c < n2; c++) if (open[c] && !of[c].includes(u) && left[u].every(x => hits[c][x])) el.push(c);
+    if (el.length) return { k: 'block', u, see: left[u], el };
+  }
+  // k colours that share only k rows (or columns), and the other way round.
+  const kinds = [[2, 0], [2, 1], [0, 2], [1, 2]];
+  for (let k = 2; k <= 4; k++) for (const [a, b] of kinds) {
+    const us = todo.filter(u => (u / N | 0) === a && left[u].length <= k * 3 + 2);
+    const pick = (i, set, span) => {
+      if (set.length === k) {
+        const el = [];
+        span.forEach(v => left[v].forEach(c => { if (!set.includes(of[c][a])) el.push(c); }));
+        return el.length ? { k: 'set', n: k, us: set, vs: span, see: set.flatMap(u => left[u]), el } : null;
+      }
+      for (; i < us.length; i++) {
+        const s2 = [...new Set([...span, ...left[us[i]].map(c => of[c][b])])];
+        if (s2.length > k) continue;
+        const r = pick(i + 1, [...set, us[i]], s2);
+        if (r) return r;
+      }
+      return null;
+    };
+    const r = pick(0, [], []);
+    if (r) return r;
+  }
+  return null;
+}
+</script>
+<script>
+// Level data. Level numbers point into these strings and saved scores point at level numbers: never reorder or shorten them.
+const BANK={"e":"aabbcccdaabcccdaaacecaaaccccfaaacccffaggccffcccccabbacccaaaacccaaaacccaaadeeeaaaddeeaaaffgfaafffffaaaaabcddaabbbeddbbbbeedbfbbeeebfffeeegfffeeggfffaaabbbcadaabeeddaabeefgaaeeefgeeeeegggeeeeeeeeeeeaaabbbbaaaaabbcccccdbceecdddceefdddcceedddceeeeggabbccccaaaccccaaaaccdeaeffffeeeefffeegffffeeggggfaaaabbbaacaabbdccaabbcccaabbccefffbggeebbbeeeebbbaabbcccaabbccdaeebcccffbbcccfffffccffffgggffffgggaabbbccaacccccadceeecdddfeggffdffggffffffgfffffffaabccddaabcdddddbdddddddddddedffffdedefffgeeefgggaabbbbbaaaaaabaccaaddeceaadaeeefaaaegfffaaegffffaaaabbcdaaeeccdafffccdffccccdffcccccfffccccffgggccaaaabbbcaddbbbcdddeeeffddeeeffeeeeefgeeeeefggggeeaaabbaaaaaaaaacaaaaaaccadaaaeeeddaaefffdggffffdddabbbcccaddbcccaaaccccaaaeeecaaffgegaafggggaaaaaaaabcbdddabbbddeabbbbdeabbfbbbabbfbbbbbbbbbgbbbbgggaabbccdaaeeccdaaaecccaaaaaccaaaafccaaaffccgaaffccaaabbbbaccbbbdaccbdddcccedddccffffgcccfffgffffffgabbccddabbcbbdbbbbbddbbbddddbbeeddfbbddddfbbbggffaaaaaaaaaaaaabcaaaaabaaddaabaeedafbgggggfbggggggbaabbbccadbebbcddbeeeeddbbffedddffffgddfdffgdddddfabbccddaabbcddaabddddaaadefeaaaaeeeagaaeeeagggeeeaaabbccadddbbceeddbbbeeeebbfeeebbbfebbbbffebbbgggaaabbbbacbbbdbecddddbccdddffccddfffccccfffcgggfffaaaabbbcaabbbbccaaaaaccdaaaaccddeafcceeeeecccggggaaabcccdddbcbcddbbbbcdddefccdddefffdddeeegddeeeegaabbbbbcaabbbbcaabbbbcccddbbccceeefcccceefcgeeeeeabbbcccbbbbcccbbdbccceedfcggeefffggeffffffeeeffffaabbccdaaabeddaabbeedaffeeeeafeeeeeaffffffaffffgfabbbbccaaaaccdaacccddaaaaaddaeaafddggggfddgggggddaaabbbcaaabdbcadaddbcaddddeeaddeeeefdgeeeegggeeeeaabbbccadddcccadcccccaeeeeecffeeeecffeeeegffeeeeeaaaabbbaaacbcbaaacccbdaaccccdddceffgdfffffggggfffabbbcccabbbcccdbddcecdddddecfdddddcfffddggfffddggaaaaabcaaabbbcaaaaabcaadaabceeeabbbeeeffbbeefffggaabbbccaaabbccaaaabccaaaddcefaadgeefaaageeaaaaeeeaaabbccaaaabbcddaabccedffcccedgffccegggcccegggcccaaaaabcdddddbceeddeeceeeeeccfffeeccgfcecccgfcccccabbbbbbaacbbbbcccccbbcccdccbccddeebfffffegffffffgaaaabccaadbbccaaabbeebbbbbbebbbbfbfggbbfffggfffffabbbbccabbbbbbdbbbbebdfbbbbgdffffggdfdggggdddggggaaaabccaaaabccaaaabccddeebefdddeeeedddeeeeddgggggaaaabbcaaaabbcaaddbbceadddfceaadccceaddccceaaggccaabbbbbaaaabbbaaaccbbddaaaeedfgaggedfgageedggggeeaaabbbbaaccbbbaaccddbccccdddcccedddfcceedgfeeeeeeaaaaabbaaaacbbaaaacbbaaddceefggddeefeeeeeefeeeeeeaaaaaabaaabbbbcccbdddcceddddcccddddcfffdddggfffddaaabbbbaccdbbbddddbbbddddbbbdeddffbdedggfbdddgggbaaaaabbaaaacbbaddaabbddaabbbdddaeeedffggeeddfggeeabbbbbbabbbbbcaabbdccaabadcefaaaeeegggeeeeggeeeeeabcccccabccdccaaccdccaddddecaddddecddffdeeddfggeeaaaabbcabdbbbcabbbbeebbbeeefbbbbbffbgbbbffggbbbbbaaaaaaaaabaaaaaaaccddaaaccddeaaaffgefffffgeefffffaaaaaabaaabbbbaaaccbdeeeeebdeeeeeeeffeggeeeeeggeeabbbbbcabbbbccaddbbbeaddbbbeffdbbbbffbbbbbffbbggbaaaaaabaaaccabaaaccadaaeddddfaeeffdffffffgfffffggabccdddabaadddabaaddeaafaadeaaaaddeaaaaggeaaaaaaaabbbbccaabbcccaabaadeaaaaadefaaaddegggageeggggggeaabbcbbabbbcbbaabbbbbdadbbbbdddeefbddeeegbdeeegggaaaaaabaaaabbbaaabbbcdeeebfcdgeeefcggeeefceeeffffaaaabbbaaaaabbacdbbbbccbbbbbeceeebbeeeeffbgggggbbabbcccdaadcccdadddddddddddddedfffddeefgdddeeggdddaaaaabbacaaaaadddaaaadddeaaaeddeaafeeeeaffeeeeggfaabbbbbabbbbbcadbbbbcadeebccaafecccfffgcccfffggccaaabbbbaaabbbcaadddddeaaadddefffffdfffffddfggffffaaabbcdaaabbcdacccccdcccefcdcgcffcdggccfcfggggfffaaaaaaaaaabbcbdddbbbbdddbbbbeddbbbfegddbbfggdbbbfaaabbacaaaaaacdaaeaccaaaeeccaafeggcfffegccfccccccaaaabbcaaabbccdaaacccdaaefccdgeeeccdgeeecceeeccccaaaabbcaddbbbbeddbbbbedddbbbeeffgggefffffgeefffffaaabbcdaaacccdaeecfddageefddageeffdfeefffffffffffaaaabbbccaabbbcbbbbbbccdeebbccdeeebceeeefbccggfffabbbbbcaaabcccdaabbccddddddcddeecccddeefffdddddggaaaaabbaaabbbcddbbebcddbeeccfgeeeccgggeccegggeeeeaaaaabbaaaabbbaacadbbaccaddbeeeaadbaaaaadfgaaaaafaaaaabbcaadddeccadfeeccccfeecccefeegceeeeegggeeeeaaaaabbccdaaaaccaaaaaeccccaaeeccaafeeeeeefeeeggggaaaabbbcaaaaaacaaaaadcccaaedffgaaeefggaaeefffaaaeaabbbccaabcccdaaccccdaaeccddaaecdddafeeggdaaaeegdaaaaaaaaaabcaaddaaceedddccffdddffffdgdffffdgfffffaaaabbcaaaddbcaaaabbceeaabcceefegggeefeeegeeeeeeeaaaabaaccaaaaaccacccdcccccedccccfeeggcffeegcccffeabbcdddabbcccdabdccddaadddddaaeeeefgeeeeffeeeeeeeaabbbccaabdbccaaddeecafddeeeaaggeeeaagggeegggeeeeaaaabbbaaabbbbaaabbccaddebccaeeefccaafffcgaaffffgaaabccdaaaaccdeafaccceefcccceeffffceggfccceggffccaaabbccadaabccaaaaeecaaeeeecaaaefefaaaffffaaaggffaaaaabbcaabbbdcccddddceeddddceeddddeeeffddeeggdddaabbbbbcaaabbbcccbbdbccccbbbccccceeccffeeefffggeeabbccddaccccddaaaeeedfaaedddfddddddfddggdddddddddaaaaabbcadddebcdddeeeddddeeeddddddeffddeeeddddggeaabbcccabbbbbcabbbbbdbbbddddebbdfffbbgdgffggggggfaaabbbcaaabdccefffdcceffffcceffffcfeeeffffeeeeegfaaaabbbaabbbbcaddbbecafffeecffffeecffffgccffffcccaabbccdaaabccdaaaaeccaaaeeccaaaeeeeafageeeaffggeeaabbbbbabbbccbaabbcdeaafdddeaggdddegggggddgggggddaaabcccaaaacccdddddccddddddddddddeddfddgeddffdgedaaaabbbaaaaaabaaccccbdddeccbfddeebbffdeeebffgeeebaabbcccabbbcdcaabbddcaaabdccaaebdcfaabbddfaggffffaaabbccaaabdccaaaadcecfffdcecffccceccgcccccccccccaaaaabbcbaabbbcbbbbbdebbbbfdeebbbfdegggbddeggbbbbaaaaaabaaaaaabcaaadeecaaddddcffddddcfdddddgggddddaaaaabbccddeebccddeefcgggeffcgggeeegggggeegggeeeeaaaabbcaaaaaccdaaacccddeecccfdeeeccfeeeeeeffeegeeabbbbbbaaccbbbdacbbbedddbbbeffeeeeefggggeeffggggeaaabbbbacccbbdaccceddacfeeddggfeeddgffedddgddddddaabbbbcdabbbbbdbbbbbbdddbebfddgbeefdgggfffdggggffaaaabbbaaaccbbaaaaccbaaaccdbaecccfbeegffffeggffffaaaaaaaabcdeaaabcddaafccddaafcdddaacccdccgcccccggabcccccabbacddaaaaadeaaaafdeafafffeafffffeffffggeaabbcccaaaaccdaaccccdaeeccfdadddcfdagdddddagdddddaabbcccaaabcccabbbcccaddbccceeefeggeeeeeggeeeeeegaaabbbcaabbbbcaaaccccaddeeccaddeeccddddfccddgffccaaabbbbaabbcbbdabbccedfffceeffffccgfffcccgffffcccabbccccabccccdaeecfcdaeeefddaaeeeedageeeddaeeeeddabbbcccaadccccdddccccddeeeceddddeeedfddddedffgggeaabbbbcaabbbbbaaabbbbaaddeeeadddeefagddeefgggggffaaaabbbaaaacccaaadceeffccceefffcceeffffffeggffffeaabbbccaabdbccddddcccdddcccceeccccceffcccgccccccgaaaaaabaaaaabbaaacccbaaaccddaeccfddeecccddegggdddaaaaabbaaaacdbccaacdecccaceeffccceeggggeeeggggeeeaaaaabbccccaaaccccdddcccccddeccccddecffcddegfffddaabccbbaabcbbbabbbbddaeebbffaeegggfeeeeeefeeeeeeeaaabaacdaaaaacdddaaaaddddddaefdggaaefdggggeffggggaabbbccddcbbecdccceecdccccccffgffccffgfcccffffcccaaabbbbaacdbeecccbbeecccbbeecfcceegcfcceggcfgggggaaabbccdaaacccdaeecccddeccccddcccccdcccfggdcccccgaabbbbcaabbbbcabbbbddaabbdddebbddddefffdgdeeffffdaaaaaaaaabbbcaaaabbcaddbbeeaddbbeeaddbeeefdddgggfaabbbbbccbbbbbccbdeebcccddeeccccdfegcdcdfdgcdddddaaabbbbaabbbbcadddcbcdddccccddeefcgddddfcgddddgggaaaabbbaaabbbcdaabbbcddddbeedddddddddffggddddfgggaabbcccdaabcbcdddbbbcdddeebcdeeeebcfeeeegcfeeeeeeaaaaabbaaaaccbaaaaddbaeeeedbfeeggdbeeegdddeddddddaaabcccaabbcccaaaddccaaaddccaeddddceeddddfdddgddfaabbbccaabbcccaabdeefaddddeeaadddeedadgeeedddgeeeaaaabbcadaabccaaaaacaaaaaaaaaaeeeffgaefeffggfffffabcccccabbbcdcaebbddcaefbbddeeeeggdeeegggdeggggggaabbbbbaabbbbcdabbbbcddbbefcdggeeccdcgceeccccccccabbbccdaabbcddaaadddeaaaadeeaaaddeeaafdddgaafddggaaaaabbccccbbbddbbbeefffgbbeffggbbbfgggggbgggggbbaaaaaaaaaaabbbaacccbbaaccddbaccceeeafffeeegfffeeeaabbbbbabbbbbbacbbbbbccbdbddeeeddddefffddgffffdddaaabbbcaaaabbbaaadbbdaaaddddeeeeedfeggeedfeegeeffaaaaabbaaaccbbadacebbffaaeebffbbbbbgfgggbbgggggggabbccccaaaccccaaaacdcaaaccddaeccdddeeccddfcccgddfaabccddaabcccdeebfccceeffccgeefffcgfeffccffffffffaaaaabbccaaaabcccccabcccddddcccdddefcggeeeggggeeeaaaabcdaaaabcdaeaabbdaeeeeedaeeedddeefggddeffggddabbbbbcddbbbccddbecccfdeeeggfffefggffffffgffffffgaaabaccadaaaacddeeaacddeeeeeffeeeeeffeeeeeffggeeeabbaccaabbaaaaaaaaadddddddddddeddffdfefddfgffffffaaaaabbaaaabbbacdceeeccdccffccccccfcccccccgccccccaaaaabaaaaaaaacaaadaacefadddeefedddeeeedddeeegggdaaabbbbcbbbdddccebdddcceedffcceeeffeeeeeegeeeeeegabbbbccaabbbdcaaebffcggebbfcegefffceeeffffeefffffaabcbbbdabbbbbdbbbbbbddebbffdeeeeffeeeeefgeeeeeegaaaabcdaabbbcdaabbbccabbbeccfbgbeecfggggeefffggeeaaabbbcaaabbbbaaaabbbaaaddbbeafddbbeaffbbbeffggbbaabccccaabccccdbbbcceddbbbeedddbbeefddgbeefddgeeeaabbbbbaabbcbdaebfffdaeefffdeeefggdeedddddeedddddaaaaaaaaabaccaaabbbccbbbbdcdebbbdddebbbffdeeegfffaaabbccaaaabcbaabbbbbdddbbebdddbffbdggggffggggfffaaabbbbaaabbbbcaabbbbaaadbebaaddbeefafdbgefffddgeaaaaabbaaaaaaaaaacaadaeaccadeecccddefccggdefccggdaaaaaaabaaaaaabccaaaadcedaffdeeddffddedfffdddddfgaabbcccaabbcccdebbbccdedddccddddcccdffddgcddddgggaaabbbbacabbbbccabbbdcaaaeeeceeaeeeeeeeeffeggeeffaaaaabcdaaabbbdaeebbbdeeebbfdeeebffggeebbfeeeeeefaaaabbbaabbbbbabbbcddabebcffageefffageffffaggffffaaaaaaaaaaabacddabbbcddabbbbedafbbbfffffbbfgggbbbaabbbbbaabccdbaeeeeddaaeeeedffeeeedgfgeeeegggeeeeaaaaabbccaadbbccaadddccaaadefaaaaaeaaaaggeaaaggeeaaabbbcdaabbbcddbbbbcdebebfcdeeeffffffffffgffffffaaaaaaaaaaaaabcdeeabbcddeebbcfdeeggffffeeeffffeeeabbbbbbaabbbbbcabbdedcfbbdddcffgdddcffgdddggggdddaaaaabbaaacccbddaeeebddeeeeeddeeeeefdfffeefffgeeeaaaaaaaaabccaaddbbbaefdbbeeefbbbeeeeggbeeeeeeeeeeaabbbcbaabbbbbaaabbbbadeebffedeebffeeeebffggggfffabbcddeaabdddefabdddefbbbbeefbbbbfgfbffffgfffffggaabbccdaabbbedaabbbeeafffeeegfffeeeggfffffggggfffaaaabbbaaaacbbddaccbcddadcccdddddecfdddgggffddgggaabccddaacccddaccccefacccfefagcffffggfffffggggfffaaaaaaaaaaabbbaacccbdaacdcddeadddddddddddfddggfffabbbcccaaabcccaabbcccadeecffaeeegffaggegffaggggffaaabbbbbaabbbbbbbbcdbbbefcddggefdddgeeddddgeeeeddaaaabbbaaaaabbccaaabbcccccdbeeccdddeeccdffeeegdffaaaaaaabaaaacdbeaaccfbeaaccfbgcccffgggcggfgggggffaaabbbbabbbbcbabbbbccddebcccdeefgggffffgggfffggggaaaabbcddaccccddcccccddccccceefcccceeffcccegggggcaaaaabbaaaaaccaaaaaacadefcccaeefffcaeggccceegggccaabbccdabbaccdabbaccdaaaaacdefaaacdefagdddeeeggddaaaaabbaaabbbcbbabbbcdbbbbbbdebbfffeebbbgfeebbbggaaaabbbaaaabcbddaccccdeacfccdeacfffgeeccffgccccffaabbbccabbbbdcaeeddddeeeeeddeeeedddefffdddefffffgaaaabbcaadbbbcaadbbccaaddbbbadddbeeaaadffeagaaffeaaaaaabcaaadadcaaddddeedddddeedddddeddddffeggddffaaaabbbcccccbbdeeebbbeeeebbfeeeeeffeeeeeffggfffffaaabbccaabbbbbaddddbeadbbbbeddfbbbedddbgbedggggbeaaaaaabaaaaaaacaaaaaacdeaaffcdeefffcdeeffgcdeeegg",
+"m":"aaaaaaabaaaaaabbaacccbbbddccccbbddecccccddeecffcddeeggfhddddgghhabbbbbccabbbbdcebbbbbdcebbbffddgbbbfdddghhbbgggghhgggggghhhgggggaabbbbbbaaabbccbdaaacccbddaccccceffffcccefgfffccefgghhhcffffhhccaaaaaabbaaacdabbaaacdabdaaadddddaaeeeefdeeeeeeffeeggghhfeeeghhhfabbbbcccaaaabcccaaaaccccaadaceecdddcceecfddgggeefhdgggeehhddggggaabbccccabbccccdaaecccddaaecccdfaaagcccfaagggccchhgggccchhggggggaaaaaaabaaccaaabaadcceeeaddceeeeffdceeeegeeeeheegegeghhhggggghhhaabcccccbbbcdcccbbdddccefffddceeffggccchffhhccchfhhhhhhhffhhhhhhaaaaabbbcccbbbbbcbbbbbbdcccbeeedcfbbeeeeffffeeeegghheeeeghheeeeeabbbbcccabbbbbbcaaadbbbcaaadbbbbeaadbbbfeaabbfffeegggfffehhhgggfabbbccccaaabddddaaaaddddaaadddddaaaddeedffaddgeeffggggggffggghhgabbbcdeeabbbcdeeabbccceeaacceeeeffggheeefffhheehfhhhheehfffhhhhhaabbccddaaabceddaaaeeeddaaafeeeghaffffgghffffffghhfffffghhhffffgaaaaaabbcccababbccccbbbbdcceeeebdddbbbbbfgdbbbbbfgggggbbfggghhbbaabbbcccadbbbbbcedffbccceefbbbbbeefffbbgeefhggggeefhhgggeeeehhhgaaabbbbcadeeebbcddfbbbbcddfbbbbcggggbbbcgggggbbcggghgbbbggghhhhhabccccddabbcccddaaecccdfaeeccgdfaaeeegggeaeeehggeeehehhgeeehhhggaaabbbbbaaaabbbbaccabbbbddebbbbbddeeffffdeeffffgeeehhffghhhhggggaabcccccaabbccccdabeeccfddeeeecfdddeeccgdheeggggdheegggghheeeeggabbbcdddaebbcdddeebbbdffeebbddgfhhbhhdgghhhhhdgghhhhhdddhhhdddddaaaaaabbaaaaaaaacccaaaaadeaaaffadeegaafadddghhaadddhhaaaddhhhaaaaabbcddeaabacdeeaaaacddeaaaacccfaaaggfffaaggggffhhghgggghhhhhhhhaaabbbccaaabddcdaaabddddebabddddebbbddddebbfddghhhhfhhghhhhhhhhhabbbbcccabbbbcddabbbccddaaeeffddaaeeegggaaeggggghagggggghaggggggaaaaaaaabbaaaaaabbaaacaabdddccaabdddeeeebbffegghbbfgggghbbffffggaaabbbbbcbbbbbbbcccccbbdccccccddccccceffggcceeefggggggeehhggggeeaaaaaaabccaadbabccaddbbbceecccbbccccccbcfggcccccfhhhccccffffccccaaaaaaaaaabacaaabbbccaaabbbcccadebbcfffdegggfgffghhgggffgggggggfaaaaabbbaaaaaaabcaaaaaaacaaddaeecafddgeeccfhgggecghhggeeggggggeeaabcccccabbbbcddeebbbffdeeebffggheefffgghheffffghhffffffffffffffaaabcccdeabbfccdeeeffccdeffffccceeefffggeefffgggeeeffhhheeehhhhhaaaaaaabcaddaddbcaadddeecafgggeefffhggeeffhhgggefhhhgggghhggggggaaaaabbbaaaabbbcaddaabbcddaaabccdddbbbecfddbbbeefgggghhefgggggheaaaaaaaaaaaaabbcaadaaabcaddaabbbddefffbbdeefefbbggeeefbhggehhhhhabbbbbbbabbbbcbbdbbbcceeddbbbffgddbbfffgddhbbgggddhhhgggdhhgggggaaaaaabcaaadddbcaaaaaddcaaeacdccaaeeccccffeggcccfeeegcccfeeegghhaaaaabbbaaaaaaabaacdeebbaccdeeeeaceeeeeefcceeeggfcceeeegffccchhhaaabbcccaaabbcdceaaaaaddeaaaffddeeaffddghefffffghffffffgffffffffaaabbcccaaacccdcaaacccddaaeeddddeeeffgddeeegggddeeehgdddehhhggddabccccccabbcccccaacccccdeafffggdeaffffggeeeefffgefffffggeefffhhhaaaaabbbcccccbbbcdccccbbddeeebbbdfffebbbdddfffgbhggggggbhggggggbaaabccddaaabecccabbbeeccbbbbeecebbbbeeeeffbbgeeeffggggghffgggghhaaaaaaabaaaaaacbdddeacccdedeeeeceeeefccceeeeffffgeeefffhgeeefhhhaaaabbccaaaddccefaddddcefadddddeaadddgdgaaaggggghhahgggghhhhggggabccccddabccccccaececffcaeeecffgaeegggggaaagghggaahhghggaahhhhhgabbbbbbbabbbcbbbabbdceebabcdceebcccccfbbcccccfbbggccffhbggccchhhaaaaaabbcacaaabbccccbbbbccccdeeefcecdeeefgeceeeefgeeeeeheeeeeeehaaabbbbbacccdbbbaeccdfbbaecfffbbafffffbbfgggfffhfffffffhffffffffaaaaabbbaaaacddbccaacceeccccceeeccccfgggcccffgggchcfggggchffggggaaaaaaabacadaaabccdddefbcggddeffdgddddffddddddffhhdddddfhhhdddddabbcdcccaabcdcccaebcccccaeccccffaeeeccgfaeeeccgeaaaeeeeeaahhheeeaabbccccaaaccdddaaecdddfaaedddffaaeeddfgaheddgfgahegggfghhegggggaaabbccdaaaebbcdeeeeebcdeeefffddgehhfffdggggfdddgggggdddgggggdddaaabccccddabbbbcddabbbbbdddbbbeefdddbbbefffdbbbeffghhbeeffgghhhhaabbbbbbaaccbdbbaaccbdbbaaeefdbbaaeffdbbaaghhhhbaaggghhbagggghhhaaaaaabbaaccaabbaccccdbbaacccdbbacccccebfgggcceefffgcccchhhcccccaaaaaabbaaaabbbbaccccbbbaccdebbbaaadeeebffadeeebfgaeeehbfggeehhbaabbcdddaebbcdddaeefddddaaafdffdaaafffffaaagggffaaggggffaaghhhffaaabccccabbbccccaabbbddcaabbbdcceeeffdddgeeeffddgeehhdddggddddddabbbccccaabcccccaaacccccaaaccdceaaafcdeeghhfffeeghhfefeeghffeeeeaabccdddaabccceeabbceeeeaabbeeeefbbeeeeeffeeeeeeffeeeegefhheeggeaabbbbcdaaaaebcdfagaebddfagggbddaagggbbdhhhggbbghhhhgggghhhgggggabbbbbbbaabbbcddbbbbbcddbbbbbdddebbbbbbdeffggghdeeggghhheeghhhhhaaaaaaabcaaaaaabcaaaaaabcadddaabdddeeffbdddeeffbdddgehfbdddghhhhaaaabbbcaaabbbbcaddbeefcaddbefffaaaaefffaaafffffaagggfffaaffffhhaabbbccdaaeebccdfaeegccdfaggggddfaaggggdffgggggghhgggggghhggggggaabbbbccaabbbdccaeeeedccfeceecccfcccccccfccccccccccgccchccggcchhaaabbcccaaaaacccaaadccccddadccccddddddecdfdfdeeegfffeehegfffeehhaaabbbbbcaabbbbbcaaabddbcceeeeddffefggdhffffffdhffffffdhfffffffhabbcccccabbcccdcbbbbbcddebbbbbbdeebbbbbfeeegbbbfeeggbbbfehhhffffaabbbccdaacccccdaeeccccdeeccccddeefddddghhffddgghffffdgghfffffggaaaabbbcadaaabbcadadaabcddddaaccdddddeeefggddeeefggggeeefggggghhabbcccddacccedddaaaaededaaafeeedaafffgggfffffgggfffffffffffhhfffaaaabbbbaaabbccbaaaadccbaadddcccaeedffccaaedggcchheeggccheeeegccaaabbcccdaccccccdaeeecefdggeeeefddggffffdddghhhfddddddhhddddddhhaaabbcccaadcccecafddeeeeafddggehadddgeehaaadgehhaaaaggggaaaaagggaabbcdddaabcceedaaacceedaaaaffeeaaaaffffgaaaffffgagfffffgggffhhhabbbccccaaabbdccaaabddeeaaaaddffaaaagddfaaahgggfgghhggggggggggggaaabbbbbacdbeebfccdeeedfccdedddgccdddgggcdddggggccdddggghhhhdddgabbbbccdabbbcccdaaabeeffgabbbeffgaaaafffaaaaahffaaaahhffaahhhhhhaaabbbbbaaacbbbbaaccbbbbaacdbbeeaaadbbbefddddbbefgdghhhefggggheeaaaabbbbaaaccbbbaaaccddbaacccebbfaaccebbffgggebbhfgeeebbhhggebbbaabbbccdaabeedddabbeedddbbbbfdddbbbbffggbbbhhgghbbbhhhhhbbhhhhhhaaabccccaabbdddcaaaeedccaaaeddccaaaedddcaaaedddfgaaffdffghhhffffaaaaabbacaaaabaacaaaaaaadaaeeaaadaaaafaaddagafhaddagaghhddaggghhaaaabbbcaaadddbceeaaffcceeaafccceeeafcccgeeeeeccgeeeeechgggggghhaaaaaaabaacaadbbaccccdbbaceccdddffecddddgfeehdddgggghdddggggddddaaaaaaabaaaabbbbaaaccbbbdaadbbeeddddbffeddddbbfegghhbbfegbbbbbbeabbccdddabccccddaccccceefccgcccefffgcccefffggceefffffchhfffffhhhaabbcccdbbbcccddbbccccddbbbccdddbeeeeeddbeeeffffbeeeffgghheefffgaaaabbbbaaaaabbbaaaabbbcdadddcccdddddeccdddfeeccgddfffchggddffhhaaaaaabbaaaacdddaaacccddeeaeeccfeeeeccffeegeccffggghhhffggggggggaaabbcddaaaaaccdaaeaccccaeeeeccfgeehccffgeehhfffeehhhhhheeeehhhhaaaaaabbcadbbbbecadbfgeecddffggecddfddeecdddddddchddddddhhddddddaabcccccaabbbcccadccccecddcfffecdddffffcddggfffcdggggfffhhggffffabbbbbbbababbcbbaaaaacccaaaddeccaafdeeegaafddhggafffhhggaafgggggaabbbbccaaabbbbcaabbbbbbdaaaabbbddaaaabeddffgaeedfffgggehhgggeeeabbbbbbbabbbcccdaefffccdeeecfcddeegcccddhggccdddhhggccddhhhcccddaaabbbbcaaaabbccaaabbdccaeebddccaaeeecccafgeecccffgfehccffffehhhaaaaaabbaaccddbbaacccbbbaaaaabbbeaffaggbeafffgbbeffhfggbeeehfgggaabbbbbbcaabbbbbcddbbbbbccddddddceeddfggeeeffffgheeeffffhheeffffaaaabbccdabbbbccdaeefcccaaeefffgaaehhgggaaeeggggaaaaggggaaaaggggaaabbbccaaaabbbcaabbbbbdaaeebbbdaeeebfddeegffffdeegfffffeefffhhfaaaaaaabcaccaaabccccaaabccdddaabeffdddbbeeeddddbggedddhhggedddhhaaaabbaacaaaaaaaccadeaeefcfdeeeefcfeeeeefffeeeegffffeehgfffeeehhaaaabbbcdaabbbecdabbbeeedaaffeggdaafhhhgaaffggggaaafffggfffffffgaaabbbccaddbbcccaadddccceedddcfcgggghhfcgggghhfcgggghgfgggggggggaaaabbbbaacabddbeeccbbddeccccccfggfccfhfgfffcfhfggffffhfgfffffffaabbbbcdaaabcccdbabbccddbbbbbcddccccccdefcccgddeffccgggghhhgggggaaabbbbcabbbddbcaaebddccaeebbdddaaaabddfaaaaaaafgahhahhfghhhhhhhaabbbcccaddbbcccddebbbbfddeedfffddddddffdgddddhfggddgghgggggggggaabbbbbbaccdeebbaddddebbaddddeebfddgbbbbfffgggggfgggggggggggghhgaaaaabbbccaaabbbaaaaaabbaaaaadddaaaaaeedfffggehdfffghhhdfffhhhhhaaaaaabbaaaaaaabcddaaaabcccabbbbeccbbbffeebbbgffeeeeegfghheeegggaaabbcddeabbbccfeeebcccfeeeeeccfeeecccffeeccgggghhhchhgghhhhhgggabccccccabcccdcdabbdddddaabbddddaeeeddfdeeeddeffgeeeeehhggeeeeehaabbbcccaabdbeecaafddeecfafffeegffffheggfffhhgggfffhhghhhhhhhhhhaaabbcddaaacccddcccccdddcecccccdeeecccddeeffddddegfffddheghhhhhhaaaaabccdeaaabccdeeaaaccddfggcccdffcccccffffccchffhhhhhhfffffhhhabbccccdaeeccccdaeeecdddaaeeedffagffeffhagfffffhfffffffhfffffhhhaaabbbccaaaabbcdeaaaabadeeeaaaafeeeaffffegeaaaffhgggffffhhhhhfffabbcddeeabbccddeabbbbffebbbgbfeebbbgbbgebbbggggebbbgheeebbhhheeeaaaaaabcadaaeabcadeeeeccaeeeffccggfffcccggffffcchffffccchhhcccccaaabbcccaabbccccdeecccccddfcccccdfffcddddddddddddgddhhddgghhhdddabbccdddaabbccddaaccccedffcccceefcccggeeccccceeeccchheeecchheeeeabbccccdabbeaacdaeeeaacdaaaaaaccaaaafcccaghffffcaghfffffgghfffffabbbbbbbaccbbbbdccddddddcccdddddeeefddddeeeffggdeehhfggdeehhddddabbbbbccaabcbbccdbbcccceddbccccedffcccceddggcceedggggheedghhhheeaaaaabccaaaaabccadaaccccddaacccceeaffccceeagffffaaagfhhfaahhhhffaaaabbccaadabcceaddccceeffcccceeccccceeecccccgggcccchgggcccchhggaaaaaabbaaaacbbbaddccceeddccfgggdcccfgfgccccfffgccchffffccchffffaaabbbaacaaaaaaacaaaaaddcccaddddcccefdddcceeffddccgggfdhccccfffhaaaabbbcaaddbbbcaeddddbbaedffdbbeeddfdggeeeffffeheeeefeehheeeeeeabbbbbbcaaabbbbcaabbbdddaeeebbbdeeedddddeeedfdddgeehfffdggghhhddaabbbccbaabbbbcbaabbbbbbdbbbbbbbdddbbbebddfeeeegddfeeeegddfehhhhaaaaaaaaaaabaabcaaabbbbcaadbeeefaadeeeffaaggeeefahhgffefhhhfffffabbbbbbbabbbbbbbabbbccbbbbddeeebbbdbeeefbbbbggffbbbbbgfghhbbggggaaabbcccadbbeeccddfffeccdddfgeeeddddgeeeddddgggehhdhgeeehhhhggeeabbcccccabbbcdccaabecdccaabedddcaafeeddcaafgggdcahhgggddaahhggggabccccccabddddccaeeedcccaaaadffcggaaaffhgggaaafhggggaaffggggafffaaaabbbcddaabbccdddbbeecdddfffccgddfffhhggfffffhgggffhhhggggffffaabbbbbbaabbbbbcdddebfbcddeeffccddeeeeccggeeecccghheccccgghhccccaabbccddaaaaacddaaccccddaaaeeeddaeeeeeddaeeffffdaeegfhffaaegfhffaaaabbbcaaaaccccaaacccccaddddeccaadeeeccafdggeccffhggeecffhgeeecaaaaaaaaaabaaaccaabbacccabbbcccdaeeecdddafgeggddffgggghhfgggggghaaaaaabbacccdaabaaccddbbeeccccffegcccfffegchcfffhhchhfhfhhhhhhhfaaaaaaabccaaaabbcdaaabbbcddaabbbccefffbbccefffbbceeggbbhceebbbbhaabbccccaaadddcdaaadddddaaaddeefaghheeefaghhffffahhfffffahhfffffabbbbcccaabbbddceaabbdffeabbbdffaabbffffghhbffffggggffffgggggfffabbbbbccabbdbccdaaedfdddaeedffddgeddddddgeddddddggghhdddhhhhhdddabbbbcddaabbbcdcaababcccaaaacccceaafcggceaaffggceaeggghceeeeeehcaabbbbccbbbbbbccbbbbbbccbbbbddccbbbeedccbffeeddcggggedhhgggeehhhabbbbcccabbbdddcaabddbddeabbbbbbefbgbbbbffbggbbbffffggbbffffgghhaaaaabbbaaaccbddaaaceefdaaacgeffaaccggfghhcggggghhgggggghhggggggabbbbcccabbbdddcaabbbbeeaafffggeaahfggeeahhhgheehhhhhhhehhhhhhheaabbcdddaeeecccdaaeaccddaaaacccdaaaaccddaaafccdgafffhgggafhhhgggaabbbcccaaddbbbcaedbbbbbeeddbbbbffghhbbbffggbbbbfgggfffbffffffffabbbbbccabbddddcaabaddddaaaaddddaeaaadffaeaaggfgahaaaggghhggggggaabccdddabbcccdcaebccccceebbffccegggfffcgggggfffhhhhgfffhhhhffffaaabbcccaaadbbbcefcddcccefcccccceeeccccceeccccccegggccccgggggchhaaabbbccaaabbcccaaaddcccaaaaaceeaaaaacccafagfcfchfagffffhfffffffabbbcccdaabccdddeabfccdgeebffgggeeefhhgheeffhgghhhhhhghhhhhhhhhhaabbccccabbbbbccbbbbccccbbbcccdceeeccdddfecccgddfeehcgdgfeehhgggaabbccccabbbbccdaaabcccdeeeccccceccccfffegghffffegghffffggggffffaaabbcccaabbbcccaaaabddefdaddddefddddggeffffdeeefffffhhhffffhhhhabbccdddacbccdddecccddddeeecffddeeeeefddeeeeefgdehheeeggeeheegggabbcddeeaaccdeeeaaadddfeaaadddfeaagggfffaagggghfgaagghhfggggghhfaaabbbbcaadbebbcaaddecccaaafecccgaafhhhcgghhhhccghhhcccchhhhccccaaaabbbbaaacbbbdaeecccddaffffcddfffffccdfffffdddffgfgddhffggggghaabbbcccaabbbbbbaaabbbbbaaddbbbeaddffffeaadffghhaddhfghhdddhhhhhaabbbccbaaabbccbddbbbbbbdbbeffbbdddebbbbdddgggbghhdggggghgggggggabccddddabccddddaaccedddadeeeddddddddddfdddddddfdddggghhdddhhhhhaabbbbbbaabccbbbaaaccbbdeeeebbbdeeebbbffghffffffghffffffghhfffffaabbccddabbbbbddebbbbbddeebbfgggeebbffgfebbfffffeeeffhhfefffffhfaaaaaaaaaaaaaabbaaaaacdbeffagcddeffggdddffhhddddffhdddddfffdddddaaabbbbbaaaaaabbaaaaaccdaaaaeccdfaeaecggffeeeggghffeegggheeeegggaabbccccaaaaccccdaaaacccdeaacccceeaaafccaaaaafccaagggfhhaaagggggaaaaaaaabbbaaaaabbbcccacbbbddcccbddddeeefddgdegefgggggghfffgggghaaabbcccdaabdcccdddddddcdddddcccddddeffcdgddeeccggddeechdddeeehhabbbbbbcabbbbbccaabdddccaaaeddccaaaeefggaahhhfggaahhhhggaaahhhhgaaabbcddaaaaccddaaaaccddaeeccccdaeeffffdeeefffddeegghffdeeehhffdabbcccccabddecccabbdeeecaaddfffcafffffffggffffffggffffffgghhhfffaaaaabbbaaaabbbbcccbbbbbccdbbbbbeedffgggeddfffggeehffffgehhhffffaabbbbbbcaaabbbdcaeccfgdceeccfggcccccfghccccggghccccgghhcccchhhhabbccdddabcccdddaeeeccdceeeccccceffggcchefffgghhefffffhhfffffhhhaaabbccdaaaaacddaaaacccdaaaacdddeeeaccddffeeggggeeeeggggehhhggggaaaaaaaabbbabbcabdbbbcccddbbbbbcddebfcccdgebfcchdgebfhchdghhhhhhaaaabcddaaaabcddaefbbbddaefbgggdaeeegggdaeeeggddaehehhddeehhhdddabbbcccdabbbbbcdaaeebbcdaaaeffcdaaeeeeddgggeedddghheddddhhddddddaabbbccdabbbbbbdaaaaaaddeeffaaadeeefaaadeeefaaddeeffgghheefffffhabbbbbbbaacbbbdbeacbcbdbeacccddbeecccffbeeggggbbhhhgggbbhhgggggbaabbbbbcaaadddccaaaedcccaaeeececaeeeeeeceeffeegheefffggheeeefghhaaabbbbcaaabbbbcaabbccccaabbbdddaebbbdffeeebbbbfeeggggbbehhhhggbabbbcddeaaabcddefaabdddefbbbdgeehbbbbgeghhbhbggghhhhgggghhhhhgggabbbbbbbaabbbbbbccddddbbcdddddbbcccdeebbccccefggccchhffghhhhhhhgaaabbbccaabbbbbdeaebbbbdeaeebbfdeeeeefffgehhhhffgehhhhhhggghhhhhaaaabbbbacccbbbbacbbbbbbdddbbbbbdddbbbefdddgeeefdddgeeeedddgeehhaabccdedaabbcdedbaabddddbbbbddddbffbfdddbbfffdgdbbhffdgdhhhhhhggaaabbbbbacbbbbbbccbbbdedccbdddedccbffdedccbgfdddccbgggddcgggghhdaabcccccabbbdddcbbbbbdccbdddddcedddddecefdddeeeeffgeeeeeffghhhhe",
+"h":"aabbbcdeeabbbbcdddaabcccffdbbbccffffbbbbbgfffbbgbggfgfhhggggggghhhiigggghhhhgggggaabcccccdeabbbcccdeaabbcccfeegggchffgeggghhhfgegghhhffggggghhffggggghfffggggiifffaaabbbbbbccaaabbbbcccbbbbbdcceefbbbdcccffbbddcccfbbgddccccchgghccccchhhhcccciiihhaaabbccddaaaabccdcaaeaacccceaeeeffcceeeegfccceeeggfhhceegggfhicegghghhicegghhhhiiaaabccdddaeabcddddaeebbadffaaaabadfgaaaaaaafghhaaaaffgaaaiaaaggiiiiiaaggiiiiiigggaaaaaabbcddaaabbbcdddeeecccdddeeeeeedddeeeeeedffegggggdfeeeghhhddeeeghiidddeeggiiaaaaaaabbaaaaccccbaaaccdcebccccddeebcccccfffbccffffgggccffggggghccfggiiihccccciiiaaabbbbccaaaabbbbcadaaebbbcddaeeecccdddeefcgceedeefgggeddeeeeggeeeehhiigeeeehiiiiaabccccddabbbbcdddbbbbbeddeffbbbeeeefffbeeeeegfffeeeeeggffffffehhhiiffffhhiiiifffaaaabbbbbaacbbcbddaaccbcbddeeccccbbbeccccccffeeeccffffggecfffffgghhfffiiggggggffiaaaabccccababbbccdbbbbbeeddfbbbbbeeeffbbbggggfbbhgggiifbghgggiiffgggggggfffggggggaaabbbccdeaaabfcddeaafffdddeeafggdddaaafhgdddaaffhddddaaffhhiidaaaaahiddaaaaaadddaaaaabbbbccaabbbbbcccaabbbbcdaaaebbbcdffeebgbdddfeebgbhhffiibbbihhiiiiibiiiiiiiibabbbbccddabbbccdddaabbbddddaaabdddeeaaaddfggeaaddffgeedddddfgggddddhhhggdddiihhhgaaabbbbbcaaabbdbccaaabddbbcaaeeddbffaagehhhifaagghhhiiaggihhiiiiiiihiiiiiiiiiiiiiabbbbbcccaddbbbeccaaddbbeccaafbbghhhaffbbggghbffbbggghbbbbbggggiibbgggggibbbgggggaaabbbbbbcdcbbbbbecdcbbbffeccccbbbffgccccbbffggchbbiiiggghhhiiiggggiiiiigggiiiiiiabbbbbbccaaaabbbbcaaabbbbdcebbbbdddcebbbbbdccbbbbbfddghbbbffdgghhbfffggghhhfiiiiiabbbbbbbbaaabbbbbcaaabbbbdcabbbbbbddbbeebbdddbffeeggddbfeeeeggghffiggggghhfiiggggaaaaaabbbccabbbbbbaaabbbbbdaaaabbbddeaeffbgddeaefggggdeaefhgggieeehhgggiegggggggiaaaaabbbcaaaaabbdcaaaaaaddcaaaaeeeccafaaeeeccfffeeeggcfhheeiiggfhhhhiiiifhhhiiiiiaaaabccddabbbbccddabbbddcddaaeedddddaaaadddffaaddddgffdddddhgggdddddhhgiddddhhhiiabbbbccccaabbbccccaaadbbbccaddddbbcceedfdcccceedfgcchceedggcchceddgggghceggggiihhabbbcccccabddddcecaadddddeeaadddddffaaaddddffaaaaggfffaaaahfffiaaahhhhiiaaahhhhhhaaaaabbbbccdaabbbbdddabbbbbddeebbfbbdddefffbbddeefffffgddefffhhggdeffiihdddffffihaabbbbcccabbdcccccaaaddceefaaaaaaeffaaaaaaegghhhaaaagghaaaggggghhiigiggghhhiiiiggabbccccccaaaaccdcceeaaaddcceaaaddddceffadcccceefcccccghfffiiiighhffiiigghffiiiiggaaaabbbcdeaabbbbcdeffbbbccdeefbbbgcceeebbbgggeeehhbbhgehhhbbhhgeeehhhhhgeiihhhhhhaaabbbbccaaabbbbbcbaabbbcccbbbbbbddcbbebbffdfeeeefffffeeeefgffheeiiigghheiiigggggaaaaabbbbcccadbebbcfffdbeebffffdeeeefffffeeegffffffegghhfffeeeehiiiieeeehhhhieeeeaabbbbcccabbbbccccaaabbccccaaddccccceedddcccceffgccccceffggcccceffgghhiceefghhhiiaaabbbaccaabbbaaacaabaaaaadaaaaaaaddaaaaeeedfaaaeefggfhiaefffffhifefffffhhfffffffaaaabbbbbaacccbbbbaacccbbbbaaccccbbdeaaccccfdeaacccffdaaagcchffaaigcghfhaiiggghhhaabbcccccabbdcdcccbbbddddecbbbbbdeecbbbbedeecbbbeeeeffggeeeehhigggeeehiigggeeeiiiaabcdddeeaabccddddaabcccfdfgbbbbcfffggggbchhfigbbbchhfigihhchhhiiihhhhhhiiiiihhhhaabcccdddacbcccdedaccceeeeeaeeeeeeefggeeeeeffgeeeeeeefgeggheeefgggghhhffggghhiiifaabaaaaacaabbaaaccaabaaaaddaaaaaeaadaaaaaeeeeaaafgehhhaiifgggghaiifgggghiiiggggggabbbccccdabbbbbbcdaeeebeffdaaeegeeffaaeeggeffaheeeeeefhheeeeeefhhhheeeeehhhhiieeeabbbbbbbbaabbbbccbaabbbbdbbaebeddddbaeeededddeeeeeedfdeegeeedffhhgiiiddfhggiddddfaaaaabbbbccaaaabbbccddabbbbeeeebbbbbeeeebbfbbeeghhgfbbegggggfibegggggiibegggggiiiabbbbbbbbaaaccbbbbaaaacbbbbaaaaccddbaaaaeebbbfffaebbggfaaahbhgifaaahhhiifaaahhiiiabbccddeeaabcddddeaabbfdddeaaafffgddfaffffgggfffffffgghhfffgggggggffggggggggggiiiaabbbbbbcaabbbbdbcaaeebddddeeeedddffeghhdifffgghhhifffgghhiiiffghhhhhhhfgghhhhhhhaaaaaaaabacaaaaaabccdaeffeecddaeefeedddeeeeeeddddeegeeddddeegeehhieeggeehhiieeeeeaaaaabbbbaaaccbbddaaaacddddeaeeeeffdeaeeeffddeeeeeffggehehhfffghhhhffffihhhhfiiiiaaaaaabbbaaaaaabcbaaacacccbaddccccccdddeefffcdddefffffddeeffffghddhhiifghhhhhiiffaabbccccdbbbbccdddbbbbbeeedbbbffeeeebbffffeeebbffffffebffggffeebhigifeeehhiiiiieeaaaabbbccaaabbbcccddabbbbccedffbbbccedffggbccefffhggichhhhhgiichhhhhhicchhhhhhhccaaaabbbbbccdaaabeeccdbbbbefcddbbbbffcdggbbbffcgghbbfffcchhhbfffchhiibfffhhfffffffabbbbcccdabbbbcdddabbeecdddaaeeeffddaeeaaaaadaaeaaaaadgaaahhdddgaaaahdidaaaaaaiiiabbcddeefabccddeefabgccdehfagggcdehfaaageeehhaaaeeeehheeeeeeehheeeeeehhheeeeeiiiiaabbbbbbcaabbbbbccabbbbbdcdaaeffddddeeefdddddeeeedddddghheeddddgghhiidddgghiiddddaaaaabbccaaaaddbceaaaadeeeeaaaaddeeeaadddeeeeafdddeegeffddgggggffdgghghhiigghhhhhaaaaaabbbaaaaaaabbaacccbbbdaaeeeffbdgggeeffddgfgffffffffffffffhifffffffhiiiffffhhaabbaccccaaaaaaddcaaeaafgccaeeeffggcaeeffhhggaeeifhgggaaiiihhigaaaaiiiiiaaaaiiiiiaaabbcccdabbbeedddaabbbedffagbbhefffagbbhhhffggbbhhiffbbbbiiiffbbiiiifffbbbiiifffaaaabbbccaaadddbccaeddddbccaeefddcccaeeffgcccaggfgggcgahgggggcghhigggggghiiigggggaaaaaaaabaacaaaaabacccdaaabeceeddaaaeceddfaaaeeeefffffeeeeffggheeeeiihhheeeiihhhhaabbbbbbbcabbbbddbcacbdddbbcccbddddbcceeddddbcccffdddgccfffdddgcchifiddgchhiiidddaaaaaaaaaaabaaacccbbbaaccccbbbbbcddcbeefbbddcbgfffbbddbgggffddhgggfffddhggggggiihabbbbccddabbbbbdddaaebbbbbdaaebfbbbbaaafffbbbafffffbbbaaffffghhiaifffghgiiiffggggaaaabcccbadddbcccbaadbbbeebaddbbbbbbdddddbbbfddgggbbbfgggbbbbffggghbbbfiggghhhbiiaaaaabbccdeeabbfcfdeeebbfffddegbbbfhddggggbhhdigggbbhhiigiihhhhiiiihhhhhiiiiihhhhaabbbcdddabbccccddabbbbcceebbbbbbccfbgbbhffcfbghhhfccfiggiiffffiigiiiffiiiiiiiiiiaabbbbbbbaaabbbbbcadcccccccdddcefffcdddeeefccddddgcccchdddgcccchddigcccchhhiiicccaaabbccccaabbcccddaaabcccddaaaccdddeaaacffgdeaaafffggeahfffgggghhffffggghhffffgiiabbbbccddaaabbddddaaabbbddeaaaaaaaeefffaaaaaafffffffaaggffffffhggggfffhhiiiiiifffaabbbbbbcddbbeeeccddbffeeccdbbffccccgghhfffccgghhhhccigghhcccciggghhcccihhhhhiiiiaabbbccccaddbeccccaadbefcccdddfffcccdddfffcccgddfhhcccggdfhhcccggdfhhiiiggghhhhhiaaaaaaaaabbaaaaaaabbcaccaaabdccceffgdddheeffgdddhheeffdhhhhiiiidhddhhhhidddhhhhhiabbaaaaacaaaaadaccaaaaadaceffaaaaaceffffaaaeefffffaaegfhfffiaegfhfffigggffffiigggaaaabbbbcddaaaabbcdddaaabeefdddgeeeefffdgeehhfffdeeehhfffffhhhhffhhhhhhhffiihhhhhaaaaaaaaaaaaabaaacaaaabaddcaaeedddffaeeeeffffgeeeeffhfggeeeehhfieeeehheeieeeeeeeeaabbccbddaaabbbbedaaafeebedafaffeeedffffeededfffffddddffghddhddiighhhhhdggghhhdddabbcdddddaeecccccdaeeecccddaeecccfgdfccccffggffffffffgfffhffiiiffhhfiiiihhhhiiiiiaaabbccccaaabbbccdaaaebbbddaaaeeefffaaaaeeeeeaaaaaggeeaaaaaggeeahhhaggeeiihhhgggeaaaabbcccadbbbbbccaddacccccaaaaaccccaaaaaaaeeffaaaaeeefgghheeeegggiiieeegiiiieeeeabbbbbcddaaaabcceeafaacccceffccccceefffccccccffggggcccfffhhcccifiiihhiciffiiiiiiiabbbbcddeabbbccfeeabbcccfefabbbccfffaaaagccffaccggcchhiicccchhhihhhhhhhhihhhhhhhhaaabbccccaddbbceccaddbeeeccaafffgggcfaffhgggcffffhicccffffciiccffcccciccffcccccccaaaabbaccaaabbaaccadaaaacccaddeeaaacdddeaaaaaddeefafaaddgefffhaddggfffhadiigffffaabbbbbbbcaabbbbbccaabbbbbccdaaebbcccddeeebecedffeeeeeefffggehhefifgghheeiiiigghhhaabbccccdaabbcccddaaabbeeedaaaabebbbaaaabbbbfaaaabggffaaaahhfffiahhhhfffiiiiihfffaaaaaaaaaaaaaaaabbcacaaabbbcccaddebbccfadfeeeccffffeegfffffffegffhiiggggffhhiiiggaaaaabcccaaaaabbccaaaaaccccddaecccccddeecccccdfffcccccddffccggchhfiiciiihhiiiiiiiaaaaaaabbcaaaaaaabccaaadbbbccddddbbbcccddeebbcccceeeffgcccehfffggchehiifggghhhiiiaabccccccaabbccddeabbbccdeebbccceeeebffeeeeeebfgghhheiffgghhhhiggghhhhhhgghhhhhhhabbbcccddacbbcedddaccccedddacccceeddcccccfdddccggffdddcgghhffffcgiiiifffcciiiifffaabbbbcccaaabbbbbcaabbbbbccaabddecccaabbbefgghabiiifgghbbiiiffghbbiiiifghhbiiiiffaaabbbbbbacabbcbbbdcccbcbbbddccccbbedccccccbedddffffeedggfghffeigggghhheiggghhhhhabbbbccddaababccddeaaacccddeeffgcccdeggggggddhhgggdgddhhhhgddddhiihhhhhhhhihhhhhhaaabbcccdaaabbeeedafabeeeedfffbdddedfffgdddddfffggddddfggggddhhfffgggdihggggggiihaaaaabbbbaaaaccbbbaaadddbbbaaaaddbbbaaaaaddebffaaagdebffhhgggebffffgggbbffffggiiiabbbbbbbbaacddbbbbeacdbbbbbecccffgggeceffegggeeeeeegggeeeeeeeeghheiiiieghiiiiigggaaabbbbccdaaaaebbfdgggaebbfggghaebbfggihhebbbgiihhehbbgiiihhhbbiiiihbhbbhhhhhbbbbabbacccccaaaadeeccaaaadeeecaaaaeffeegaaeeefeegghheeeeeighheeeeeihhhheeeeiiihhheeeabbbbccccabbbccdcdaabbbddcdaaabeedddafeeeddddfffedddddgffffddhdgifffhhhdgiiihhhhhabbcddeeeaccccdddeacccffdfeaacffffffaacccfgffaaaagggffaaaahgggfaaaahgigfahhhhiiiiabbbbcccdabbbbbdddabbddddddaddddddddaadddddeeaffdgggeehhfdddgeehhgggggeehhhhhhiieaabbcccccaadbcccceaddbbfcfeaghhbfffeagghiifffaaggiffffagggiiiffaaagfffffagggfffffaaaaabbbcaadabbccceedaddcccddddddcccfdgdhhcccfgggghcccfgghhhcgcffgiiggggffgggggggaaabbbbbbaaabbccdbeaaaaaddfeeaaaadffgegaaafffggggafffhggggafffhggggaffhhggggiihhhaabcccdddaabccddddaaccdddddeacddddddeacddddddeeeffddddeefffgghifffffghhiffggggiiiaaabbbbccaddbbbeccaadddbecbadddbbbbbbbbdbbbbbbbbbbbbbfghhiiibffghhiibbfiggiiiiiiiaabaaccddaabbaacddaabaaaeffaaaaaeeefaaaeeeeeeagaeeeeeehgggeeeeehghiieeeehhhiiiiieaaaaabbbbacaaabbbbcccaabbddcecaabbdbceffaabbbeefffabbbeefffagghiiffffgghfffffffhhabbccccccaaacccddcaaccddddcaacccdeffaacccdegghaaacaegghaaaaagggaaaaaggagiiiaaaaaaaaaabbbbbaaabbbcddaacccccddaaccccddcaefffcccceefffcccceghfcccicgghhhciichhhhcciicabbbbcccdabbbbbccdbbbbbeeddbbbbfeeggbbeffegggebeeeehhgeeeeeeehheeeeiihhheeeeehhhhabbbbbbbbaabbbbbbbcaabbbddbcaabbbbddcceeeebbdccefffffgccecffhhgccccfihhhccccciiihabbbcccddabbbceedfagbbheeffagbhhefffbgbhhffffbbbbhhfffbbhhhhfffbbbhhhfifbbbhhhfiiaabbbbcccaabbccccdeabbccccdeffbcccddeffccccccffggccchhffggggcchfhhhhhhchhhhiiihhhaaaaabbccaadaaabccdddddeeccddcccceccddddcccccdfdcccgccfffhggggchhfhggggghhhhhgiiiaabbccddeaaabbcdeeaaabbccefaabbggeefaaahgeeffaaahiiiifaaihiiiifiaiiiffifiiiiiifffaaaaabbbbacaaabbbbcccaabbbbdcccaabbbdcecbbbbfdgecebbbfggeeehhifggiiihiifiiiiiiiffabbbbccccaaabbccccdddbeceecdddeeeeecdddddffefdddddgfffdddddghffddddihhffddddihhhfaaaabbbccaabbbbbbcddddbbbbbeddbbffffegdffffffeghhhffffeffhhffffefffhiiffeeeffffffaaaabbbaaaaaaabbaaaaaaaabacdddeaaaacdfdeaaaacdffefaaccggffffhhcggfffhhhhiiihhhhhhaaaabbcccaadddecccadddeeeecdddddfeeedffdffffgdffffffgghhhffiiiihhhffiiiihhhhhhhiiaaabbbccdaaaddbcddaaaedddddaaeedddddfafeeddddfffedddddffffffggdffffhhhhifffhhhiiiaabcccdddabbcccccdabbccecffaaaaeecffgaaheffffgghhfffffggiifffffgiiiifffffffffffffaaabbbbccaabbbbbccddbbbbbbcdbbbbbbbbdddbbbbebfgdbbhheefgdbihhhhfgggiihhhiiiiiihhhaabbcccddabbbccdddabbccddddbbeeeddddbbebeeeedbbbbffeffgbhbfffffgghbhfffihhhhhhhiiabbcccccdaabbbceddfccccceddffccceeddfffceeeddggghhiiidggghhiiiiggiiiiiiigggiiiiiiabbbbccddabbbbbcdeabbbbbbeeaabbbbbeeaafbbffeeaafffffffaagffffhfaggiffhhfaaiiiffhfaabcccccddabbccccddaabeeddddddbeedffdddddddffddddggddfhdhhhiiifhdhhhhhihhhhhhhhhhaaaaaabbbacaaaddbbacaaabbbbccaabbbbbeffebbbbbeeeebbbbgeheeggggghheiggggghhhiiiiggaaaabbbbbaacccdbeeaaccddbbefafddbbeefffffbbbbffffffgbbffffffgggffffffhhgffiihhhhgaaaaaaabbaaaccaabbaaddcaaabaddddaaabddddeebbbdddddeffbddggghfiiddgghhffiddgghhfiiaaabbccccdaabbbeccddbbbbecfddbbbbecfddbdggeeeddddhggghhdhhhhhhhhhhhiiihhhhhhiiiiiaabbccdddaabcccdceaafcccccefffcggccefggggccceggggggceehggggggiihgggggggihhhggggggaabbccdddaabbbddddaebebfdddgeeeefdddgeehffdddggehhhhhdgggghhhhdgggghihhhhhhhhiihhaaabbbbbbaaaacddeeaaaacdddeaaaacddddaaaaafdddaggaffhddgggiihhddgggiiiiiigiiiiiiiiaaaaaaabbccaaaaaaacaaaadeaacaaaadeaacafgeeeeeccfgegghhccfggggihccfggigihcffggiiiiabbbcccccaabccccccabbccccccaadccccccaddceeeccadfggeeeeddfggeeehfdfigehhhfffiiiihhaaabbbbbbaabbbbbbcaaabbbbccaaadebfffaaadeegggaaadeegggaaadddggghaaddigiihhadiiiiiaaaaaaaabaaaaacccbddaaaaccefaaaaggeefaaaaggggffhaaagggffhffggggfffffgiigffffiiiigabbbbccccaabbddcccebbbddddceffbdddddeffgdddddeefgggdddhhfffgiddhhfffiidihhhffiiiiaabbbbcccaabbabbbcaaaaacbccdadadccccdddddddcefdgdgdeeeffgggdgehfiigggghhfggggghhhaabbbccccaacccccccaaddddcceaaafcccceaaafccgggaaffhggggaafhhgiggaaihiiiggiiiiiiiggaaaaaaaabaaacccbbbadddccbbbaaaeeefffeeeeeffffeeeeggfffeehehhfffiehhhhhffiihhhhhhfabbccccccabbbbccccaaabbccccaaabbdcecfafbbddeefffbbddeebbbbggddehiiiiiddehiiiiideeaaabbbbbbaabbbbbbbaaabcbcdbaaaccccddeffffcdddeffcccccdeefcccgcdehhhccgddehhiiddddabbbbcccdabbccccddefffcccddeeeccccddeeeggddddeeggdddddeegggddhdiiggggghdiiigghhhhaaaaaaaabaaaaaacbbdaaaaacbbddaaaccbeffaafcgeeffffffggehffiffffehhiiffeeehhiiiiieeaaaaaaabbaaaaaccbdaaaaccdddeeefccccdeeffccdddegfcccdddeggccccddhgggiicddhhggiidddaaabbbccdaaaccccddaaacccdddeeeddcdddfeegdddddfgggddddhgggggdddhgggiiiddigggggiiiiaaaaabbbcaadaaaaecadddddeecffddgeeeefffggggeeffffhggiefffhhgiiefiiiiiiiifiiiiiiiiaaaaaaaabaaaabbbabcbbbbbbbbccddddbbbcceeddddbffffffdddfffggffhhiigghhhhhihhhhhhhhaaaaabcccaadeebcccadddeeeccdddddffccddgggfffchhgggfffihhggggiiihigiiiiiiiiiiiiiiiaaabcccccaaabbccccadeeeccccddeeeeccccdccccccccdcccfccgccchhfffgiiiihffggiiffffgggaabbbbbbbaaaaaaaabaaaaaaacbaaadaaacceeedaffggeeedahgggeeddhhgggeddihhghgeeeiihhhgaaaabbbccadadabbbcadddabeccaaaaaaeccafafaagggafffaaggghhfffgggghffffgigihffffgiiiaaaabbccbaadbbecebaaddbeeebffdbbbebbfgbbbbbbhfggbbibhhfgggiibhhgggiihhhhgghhhhhhhaaaaaabbbaccccaabbacccaaaabdcaccaaebddaaaaaebfggghhhhbffihhhhhbiiihhhhhbiiiihhhhbaabbbbcccdaebcbcffdeeecccffeeeccecffeeeeeecffeeggeehhfeigeeghffeigggghhheiiggggghaaabbccccaaaacccccadaaaacccedeeeaccceeefeaccceeefffcccggeefhiiihghhfhiiihhhhhhhiiaaaaaaaaaaaabacccaaddbccccaaddcccceafffccceeefcccccgggcccccchgicccccchiiccccchhiiaabbbccccaabbbbcccdabccccecdbbbbbfeegggggbfehggbbbbffhgggbiiiihggggggihhgggggiiihaabbbbbbcaaabbbbbcddaeebbbcddbbbbbbfgggbbbbbfgbbbbbbffghhhhbbiihhhiiiiiihhhhiiiiiabcccccccabcddccccaaddccccefadddceeefffgddddhffggggdihfffggggihffgggggiiffffggiiiaaabbbbccdaabbbbbcddaabbbcceeeffcccghhefffcgghhhffgggihhhfgggiihhhfgiiiihggggiiiiaaaabbbccdababbecfdabbbbeffgbbbheeffgbbbhbeeegbbbhbeeegbbbbbieeggbbbbieeggbbbiiieaaabbccccaddbbccccaabbeeccfaaaaeeeffaaaaaeeffaaaeeeeffggeeeeehhgggeeeiihggeeeeeiiabcccddddabbdddddeabbddeeeeaaeeeeeffggeeeeefhgeeeeeehhggieeeehhgiieehhhhgiiiehhhhaabbbbbbcabbbbbbccdddbbbbbcdddbbbbbbddddbeeeeddeeeeeffgdeeehhhfggegghhifggggiiiiiaaaaaaaabaaaaaababcdddabbbbccddddebbcddeeeeffcceeeffffgchieefffghhiiefffhhhhfffffabcccddeeabcfffdeeabbfggdeebbbfgggegbbfffggggbffffhgggbbffhhhggbffffhhhhfffffiiiiaaaabbbbbaaabbcccbddaacceebdaaaffeeeddaafeeeegaaaeeeheggggiiihhggggiiihhggggihhhhaaabbbbbbaaaacccbbaaaddecbbaeeeeebbeeeeefeeeeeeeffeeeegeeeffeeeggghiieeegghhiieeeaabbbcdddaabbccdddabbbbddddaaadbbbddeddddddddefdddgdddefdddggghfffdigighffffiiihhaaaabbbccaaabbccccdddbbcccceedddfffcefffffggceeffffggceehhfffgcggggggggciigggggggaaabbbbccaaaabbbccdaeebbcccdddeeccccfgddeeeccfgedeeccefgeeeeeeeggghheeeigggheeeeiaabbcddeeaabbccdeeaabbcddeeaaaccdddeaaaccdeeeaffcggeeefffhgggeefhhhhggggiihhhggggaaaaaabbbaaaaabbccdeaaaaaacdeaaaafccgeeaaffffgeeaaahhfggeaeehhhgeeeeihhhgggeiihhhaaabbbbccaabbcbdcceaaccbdcceeafccccceeaffccccgfffcccccgfffccchcgffiicchhggiiiccchabbbccddeabbbbcdeeabbbbcffebbbbbffeebbgbbeeeebbgbgeeehbbggggeehiigggghhhiiggggghhaaaaabbbbaacabbbbbaccaaabbdacaaaaaadeceeffaddeeeefaaddgggefffddghiiiidddhhhhiiiiiaabbbbcbdaabbbccbdeabbbbbbdeafbbbgbgfffbhbgggffbbhbbggfffhhhigifhhhiiigifhhhhhiiiaaaaaabbbaaccddbddcccccddddcccdddeeefffgggehhiifgggehhfffggghhgffffgggggfffggggggaabbbbbbbabbbbbbbbaaaabbbcbaaddcccccaaeffccgchhefffcggheeefggggeeegggigieeeggiiiiaaabbccddaaabccccdaacccedddaaacceeddaaaccedddaacccfffgaaahiiifgaahhiffffhhhhiffffaaaaaabbbaaccdddbbaaddddebbfgggddebbfeeeeeebbheeeeeebbhhiiiebbbhhiiiiiiihhiiiiiiiaabbcccccabbbdeeccbbbdddecfbddddddcfbggddddffbbgghddfdiigghhdddiiigdddddiiiddddddaaaabbbbbaccaabbbbaabbbbdddeefffbbddgeedfddddggdddddddgggdddddddddddhdiiddhhhhhiiaaaaaaaaababaccccdbbbccddddbbbcbbdddebbbbbfddeeggfbffdeeegffffdeeegffhhdeeegffiiiaaaaabbbbcccaabbbbccdaabdbbccddddddbcecddfdddcecdcffdgcccccfhhgccccciihhcccciihhhaaaabbcddaaccccccdaadddcdcdeaaddcdddefaddddddefggdddhhfffgdddhifffgfddiifffffddddaaabbbbbbaaaabbbbbaaaabccbbadaabcbbbdddeeebbfdddegeeefdhhgggeffdhiiggfffdhhiigfffaabbbccccabbbcccccabbbccddceebffddddeebbgdhddegggghhhhgggggghhhiiiggghhhiiigggghhaaaaaaaaabccccddaabbbddddaaeeeddddaaefeedddddeffddddddfffffdgddhhffffgidhhhhfggidaabbbbcccdbbbeeeecdddbbeeccdddbeeeefgggbeefffgggeeeeefgggggheefighghhfefihhhhhfffaaaabbbbbaaaaaaabbacacbbbbbccccccbdbeecfcggddeeffffggfhefffffffhefffiiifhefffffifaabcccdddaabcbcccdaabbbcdddabbeefdffaggeefffhggieeeefhgiieeeeeeggieeeeeeggieeeeeeaaaaaaabbaaaaccaddaaeecccddaaeeccddcaeecccccceeeefccgceehffccggiehfffcggiffffccggaaaaabbbbacccbbbbbadccbbbeeadcbbbbefddbbbbfffdddbbbfffghdiiiiifghiiiffffhhhiiiiffaaaabbbbbaacaaabbbcccaaabbdccceaebfdgcceeeefdgccceheddccccchcdcicccchccciicccccccaaaabbbccaaaabdddcaaabbbeecaaabbffecggafffeeegaaahhhheiaaaahhhhiaaaaahhhiiaaahhhhaaaaaaaaaaaabbcadaaeeeccadaaeeccaadaaefgcccchaefgccchhaeegccccceeeggiiccegggggcccaaaaabbbbaaaaaabbbaaaaaacccdeeaaaddcddddddddddddffgdhhdddfggddhdddfgghhhdddffiihh"};
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const put=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
+const DIFF={e:['Easy',7,'like a Monday on LinkedIn'],m:['Medium',8,'like midweek on LinkedIn'],h:['Hard',9,'like Friday to Sunday on LinkedIn']},PTS=[3,2,1],MAX=1600;
+const TONE=[['red','#ff7f6e'],['orange','#ffb454'],['yellow','#ffe766'],['green','#95dc90'],['blue','#8abfff'],['purple','#bb9df6'],['pink','#ffc4e3'],['brown','#cda580'],['grey','#d3d9df']];
+const COL=['#ff8a73','#ffb13d','#ffdf4d','#86d58f','#62d3c8','#82baff','#bba0ff','#ffa3cf'];
+const CROWN='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.6 17.2 3 8.4l5 3.7L12 5.6l4 6.5 5-3.7-1.6 8.8z"/><circle cx="3" cy="7.2" r="1.7"/><circle cx="12" cy="4.3" r="1.9"/><circle cx="21" cy="7.2" r="1.7"/><rect x="4.6" y="18.4" width="14.8" height="2.6" rx="1"/></svg>';
+const EX='<svg viewBox="0 0 10 10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M1.5 1.5l7 7m0-7l-7 7"/></svg>';
+const EYES='<circle cx="18" cy="23" r="2.7"/><circle cx="32" cy="23" r="2.7"/>',ln=d=>`<path d="${d}" fill="none" stroke="#2b0a15" stroke-width="2.6" stroke-linecap="round"/>`,GRIN=ln('M16 31q9 9 18 0');
+const FACES=[EYES+GRIN,'<circle cx="18" cy="23" r="2.7"/>'+ln('M28.5 23.5h7')+GRIN,EYES+ln('M23 22.5h4')+ln('M19 34h12')+'<g fill="none" stroke="#2b0a15" stroke-width="2.2"><circle cx="17.5" cy="23" r="6"/><circle cx="32.5" cy="23" r="6"/></g>',
+ EYES+'<path d="M25 30c-3-3-9-1-12 2 4 3 10 3 12 0 2 3 8 3 12 0-3-3-9-5-12-2z"/>',ln('M14 24q4-5 8 0M28 24q4-5 8 0')+'<path d="M15 29h20q-1 11-10 11t-10-11z"/><path d="M19 36.500q6-4 12 0-3 3.500-6 3.500t-6-3.500z" fill="#ff5d73"/>',
+ '<path d="M11 19h28l-2 7q-1 3-5 3t-5-5h-4q-1 5-5 5t-5-3z"/>'+ln('M20 35q6 3 11-1'),EYES+ln('M14 16l6-1M36 16l-6-1')+'<ellipse cx="25" cy="35" rx="4" ry="5"/>',EYES+ln('M13 19l2 2M37 19l-2 2M16 17l1 2.500M34 17l-1 2.500')+ln('M20 32q5 5 10 0')+'<g fill="#e0304e" opacity=".45"><circle cx="12.500" cy="30" r="3.300"/><circle cx="37.500" cy="30" r="3.300"/></g>'];
+const head=(p,w,crown)=>`<svg viewBox="0 ${crown?-13:0} 50 ${crown?63:50}" width="${w}" aria-hidden="true"><circle cx="25" cy="25" r="23" fill="${COL[(p.color|0)&7]}"/><path d="M42 9.500A23 23 0 0 1 9.500 42 25 25 0 0 0 42 9.500z" fill="#2b0a15" opacity=".14"/><g fill="#2b0a15">${FACES[(p.face|0)&7]}</g>${crown?`<svg x="12" y="-15" width="26" height="26" style="color:#ffd23f" ${CROWN.slice(5)}`:''}</svg>`;
+const fmt=(ms,d)=>{const s=Math.max(0,ms)/1000;return (s/60|0)+':'+String(s%60|0).padStart(2,'0')+(d?'.'+(s*10%10|0):'')};
+const name=lv=>DIFF[lv[0]][0]+' '+lv.slice(1);
+
+// Small keep-on-this-phone store: the player's seat, unfinished boards, settings.
+let pre='fq.';const mem={},ls={get(k){try{const v=localStorage.getItem(pre+k);if(v!=null)return JSON.parse(v)}catch{}return mem[k]},set(k,v){mem[k]=v;try{localStorage.setItem(pre+k,JSON.stringify(v))}catch{}}};
+
+// Shared scores: one document per seat, seats/s1 to s3, written only by the player in that seat.
+// {name,color,face, runs:{e1:{s:start,t:ms,h:hints,a:finished at,x:1 if given up}}, live:{lv,q}}
+const SEATS=['s1','s2','s3'],base={s1:{},s2:{},s3:{}},wait={},fly={};let db=null,mode='wait',ready=false;
+const isO=v=>v&&typeof v==='object'&&!Array.isArray(v),merge=(a,b)=>{const o={...a};for(const k in b||{})o[k]=isO(b[k])?merge(isO(o[k])?o[k]:{},b[k]):b[k];return o};
+const seat=s=>merge(merge(base[s],fly[s]),wait[s]),joined=()=>SEATS.filter(s=>seat(s).name);
+const run=(s,lv)=>{const r=seat(s).runs?.[lv];return isO(r)?r:{}};
+let sticky='';const say=t=>{t=t||sticky;$('msg').hidden=!t;$('msg').textContent=t};
+const NOSAVE='Your account can look but not save. Ask the owner to share this page with you as Editor.';
+async function flush(s){
+  if(fly[s]||!wait[s])return;
+  if(mode==='local'){base[s]=merge(base[s],wait[s]);wait[s]=null;ls.set('local',base);return}
+  if(mode!=='live')return;
+  fly[s]=wait[s];wait[s]=null;
+  try{await db.doc('seats/'+s).update(fly[s]);base[s]=merge(base[s],fly[s]);fly[s]=null;flush.n=0;if(flush.said){say('');flush.said=0}}
+  catch(e){wait[s]=merge(fly[s],wait[s]);fly[s]=null;flush.said=1;
+    if(e?.code==='invalid_argument'){say(sticky=NOSAVE);return}
+    say('Not saved yet. Trying again.');setTimeout(()=>flush(s),Math.min(30,2**(flush.n=(flush.n||0)+1))*1000);return}
+  flush(s);
+}
+const save=(s,p)=>{wait[s]=merge(wait[s],p);flush(s);draw()};
+async function claim(s,p){
+  const d={...p,runs:{},live:{}};
+  if(mode==='local'){base[s]=d;ls.set('local',base);return true}
+  const ref=db.doc('seats/'+s),r=await ref.acquire({holder:Math.random().toString(36).slice(2),ttlMs:4000});
+  if(!r.acquired)return false;
+  const g=await ref.get();if(g.exists&&g.data().name)return false;
+  await ref.set(d);if(db.settle&&!await db.settle(s))return false;base[s]=d;return true;
+}
+
+// Levels
+const cache={};
+function level(lv){
+  if(cache[lv])return cache[lv];
+  const d=lv[0],n=+lv.slice(1),N=DIFF[d][1],P=N*N,B=BANK[d].length/P,o=(n-1)%B*P,t=((n-1)/B|0)%8;
+  const R=Array.from({length:P},(_,c)=>{let r=c/N|0,k=c%N;if(t&4)[r,k]=[k,r];if(t&1)r=N-1-r;if(t&2)k=N-1-k;return BANK[d].charCodeAt(o+r*N+k)-97});
+  let s=n*7919+d.charCodeAt(0);const tone=TONE.map((_,i)=>i);for(let i=8;i;i--){s=(s*1103515245+12345)%2147483648;const j=s%(i+1);[tone[i],tone[j]]=[tone[j],tone[i]]}
+  const sol=[],go=(r,cs,gs)=>{if(r===N)return true;for(let c=0;c<N;c++){const g=R[r*N+c];if(cs>>c&1||gs>>g&1||(r&&Math.abs(c-sol[r-1])<2))continue;sol[r]=c;if(go(r+1,cs|1<<c,gs|1<<g))return true}return false};go(0,0,0);
+  return cache[lv]={lv,N,R,tone,info:boardInfo(N,R),sol:new Set(sol.map((c,r)=>r*N+c))};
+}
+// Points: fastest gets 3, then 2, then 1. They count once two players have finished.
+function standings(lv){
+  const js=joined(),f=js.filter(s=>run(s,lv).t>0).sort((a,b)=>run(a,lv).t-run(b,lv).t),o={};
+  f.forEach(s=>o[s]=f.length>1?PTS[f.filter(x=>run(x,lv).t<run(s,lv).t).length]:0);
+  return {f,pts:o,over:js.length>1&&js.every(s=>run(s,lv).t||run(s,lv).x)};
+}
+const allLevels=()=>[...new Set(SEATS.flatMap(s=>Object.keys(seat(s).runs||{})))].filter(k=>/^[emh][1-9]\d{0,3}$/.test(k)&&+k.slice(1)<=MAX);
+function totals(){const t={s1:0,s2:0,s3:0};for(const lv of allLevels()){const p=standings(lv).pts;for(const s in p)t[s]+=p[s]}return t}
+const time=(s,lv)=>{const t=run(s,lv).t,m=fmt(t);return joined().some(o=>o!==s&&run(o,lv).t>0&&fmt(run(o,lv).t)===m)?fmt(t,1):m};
+
+// State
+let me=null,view='wait',diff='e',num={},G=null,ed=null;
+const freeLevel=d=>{for(let n=1;n<=MAX;n++){const r=run(me,d+n);if(!r.t&&!r.x)return n}return MAX};
+const cur=()=>diff+(num[diff]||=freeLevel(diff));
+function show(v){view=v;for(const i of['start','home','who','edit','game'])$(i).hidden=i!==v;document.body.classList.toggle('deep',v==='who'||v==='start');scrollTo(0,0);draw()}
+function draw(){if(view==='home')drawHome();if(view==='who')drawWho();if(view==='game')drawRace()}
+
+function status(s,lv){
+  const r=run(s,lv),l=seat(s).live;
+  if(r.t)return time(s,lv)+(r.h?` · ${r.h|0} hint${r.h>1?'s':''}`:'');
+  if(r.x)return 'Gave up';
+  if(r.s)return l?.lv===lv&&l.q?`${l.q|0} of ${DIFF[lv[0]][1]} queens`:'Playing';
+  return 'Not played';
+}
+const rows=lv=>{const st=standings(lv),js=joined(),k=s=>st.f.includes(s)?st.f.indexOf(s):9;return '<ul class="who">'+[...js].sort((a,b)=>k(a)-k(b)).map(s=>`<li>${head(seat(s),36)}<b>${esc(seat(s).name)}</b><span>${status(s,lv)}</span>${st.pts[s]?`<em>+${st.pts[s]}</em>`:''}</li>`).join('')+'</ul>'};
+function drawHome(){
+  if(!me)return;
+  const t=totals(),js=joined().sort((a,b)=>t[b]-t[a]),top=t[js[0]]||0,rank=s=>top?1+js.filter(o=>t[o]>t[s]).length:3;
+  const cells=js.map(s=>`<div class="spot r${rank(s)}${top&&t[s]===top?' lead':''}">${head(seat(s),72,top&&t[s]===top)}<b>${esc(seat(s).name)}</b><i><span class="num">${t[s]}</span><small>point${t[s]===1?'':'s'}</small></i></div>`);
+  SEATS.filter(s=>!seat(s).name).forEach(s=>cells.push(`<button class="spot r3 join" data-join="${s}"><u>+</u><b>Join</b><i><small>Free seat</small></i></button>`));
+  put($('podium'),[cells[1],cells[0],cells[2]].join(''));
+  put($('seg'),Object.keys(DIFF).map(d=>`<button data-d="${d}" aria-pressed="${d===diff}">${DIFF[d][0]}</button>`).join(''));
+  const lv=cur(),n=num[diff],r=run(me,lv),N=DIFF[diff][1],fin=r.t||r.x;
+  put($('pickbox'),`<div class="lvl"><button data-n="-1" aria-label="Previous level" ${n<2?'disabled':''}>‹</button><span class="num">Level ${n}</span><button data-n="1" aria-label="Next level" ${n>=MAX?'disabled':''}>›</button></div><p class="mute" style="text-align:center">${N} × ${N}, ${DIFF[diff][2]}</p>${rows(lv)}`);
+  $('play').textContent=fin?'See the board':r.s?'Keep playing':'Play';
+  $('playnote').textContent=fin?'You’re done here. Tap › for another level.':r.s?'Your clock is still running.':'Your clock starts when you tap Play. Fastest time wins.';
+  put($('me'),`<span>You are <b>${esc(seat(me).name)}</b></span><div><button data-a="edit">Edit</button><button data-a="switch">Switch player</button></div>`);
+  const L=allLevels().filter(k=>standings(k).f.length).map(k=>[Math.max(...SEATS.map(s=>+run(s,k).a||0)),k]).sort((a,b)=>b[0]-a[0]).slice(0,15),J=joined();
+  put($('recent'),L.length?`<table><thead><tr><th><span class="mute">Level</span></th>${J.map(s=>`<th aria-label="${esc(seat(s).name)}">${head(seat(s),32)}</th>`).join('')}</tr></thead><tbody>${L.map(([,k])=>{const p=standings(k).pts;return `<tr><th>${name(k)}</th>${J.map(s=>{const q=run(s,k);return `<td class="${p[s]===3?'w':''}">${q.t?time(s,k):q.x?'Gave up':'–'}${p[s]?`<b>+${p[s]}</b>`:''}</td>`}).join('')}</tr>`}).join('')}</tbody></table><p class="mute" style="margin-top:8px">Points count once two of you finish a level: 3, 2, then 1.</p>`:'<p class="mute">No levels finished yet. The first time shows here. Points count once two of you finish the same level: 3, 2, then 1.</p>');
+}
+function drawWho(){put($('seats'),SEATS.map((s,i)=>{const p=seat(s);return p.name?`<button data-s="${s}">${head(p,60)}<span>${esc(p.name)}</span></button>`:`<button data-s="${s}"><u>+</u><span>Free seat ${i+1}</span></button>`}).join(''))}
+function drawRace(){
+  if(!G)return;const o=joined().filter(s=>s!==me);
+  put($('race'),o.map(s=>`<div>${head(seat(s),30)}<span><b>${esc(seat(s).name)}</b>${status(s,G.lv)}</span></div>`).join(''));
+  if(G.end)drawDone();
+}
+
+// Player form
+function openEdit(s){
+  const p=seat(s),used=joined().filter(o=>o!==s).map(o=>seat(o).color|0),free=COL.findIndex((_,i)=>!used.includes(i));
+  ed={s,isNew:!p.name,color:p.name?p.color|0:free,face:p.name?p.face|0:SEATS.indexOf(s)};
+  $('name').value=p.name||'';$('edith').textContent=ed.isNew?'Your player':'Edit player';show('edit');drawEdit();
+}
+function drawEdit(){
+  const used=joined().filter(o=>o!==ed.s).map(o=>seat(o).color|0);
+  put($('look'),head(ed,120));
+  put($('cols'),COL.map((c,i)=>`<button type="button" data-c="${i}" aria-label="Colour ${i+1}" aria-pressed="${i===ed.color}" ${used.includes(i)?'disabled style="opacity:.2"':''}><i style="background:${c}"></i></button>`).join(''));
+  put($('faces'),FACES.map((_,i)=>`<button type="button" data-f="${i}" aria-label="Face ${i+1}" aria-pressed="${i===ed.face}">${head({color:ed.color,face:i},56)}</button>`).join(''));
+}
+$('cols').onclick=e=>{const b=e.target.closest('[data-c]');if(b&&!b.disabled){ed.color=+b.dataset.c;drawEdit()}};
+$('faces').onclick=e=>{const b=e.target.closest('[data-f]');if(b){ed.face=+b.dataset.f;drawEdit()}};
+$('form').onsubmit=async e=>{
+  e.preventDefault();const n=$('name').value.trim().slice(0,12);if(!n){$('name').focus();return}
+  const p={name:n,color:ed.color,face:ed.face};
+  if(!ed.isNew){save(ed.s,p);show('home');return}
+  $('save').disabled=true;
+  try{if(await claim(ed.s,p)){say('');sit(ed.s)}else{say('Someone just took that seat. Pick another.');show('who')}}
+  catch(x){say(x?.code==='invalid_argument'?sticky=NOSAVE:'Couldn’t save. Check your connection and try again.')}
+  $('save').disabled=false;
+};
+$('cancel').onclick=()=>show(me?'home':'who');
+function sit(s){me=s;ls.set('seat',s);num={};diff=ls.get('diff.'+s)||'e';show('home');resend()}
+// A finish that never reached the shared scores is sent again.
+function resend(){for(const lv of ls.get('games.'+me)||[]){const g=ls.get('g.'+me+'.'+lv),r=run(me,lv);if(g?.end&&!r.t&&!r.x)save(me,{runs:{[lv]:g.end}})}}
+
+$('seats').onclick=e=>{const s=e.target.closest('[data-s]')?.dataset.s;if(s)seat(s).name?sit(s):openEdit(s)};
+$('podium').onclick=e=>{const s=e.target.closest('[data-join]')?.dataset.join;if(s)openEdit(s)};
+$('seg').onclick=e=>{const d=e.target.closest('[data-d]')?.dataset.d;if(d){diff=d;ls.set('diff.'+me,d);draw()}};
+$('pickbox').onclick=e=>{const b=e.target.closest('[data-n]');if(b&&!b.disabled){num[diff]+=+b.dataset.n;draw()}};
+$('me').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a==='edit')openEdit(me);if(a==='switch')show('who')};
+$('play').onclick=()=>{const lv=cur();if(Object.keys(seat(me).runs||{}).length)return start(lv);$('rulesok').textContent='Start the clock';$('rules')._go=()=>start(lv);$('rules').showModal()};
+$('rules').onclose=()=>{const g=$('rules')._ok&&$('rules')._go;$('rules')._go=$('rules')._ok=null;$('rulesok').textContent='Got it';g&&g()};
+$('rulesok').onclick=()=>{$('rules')._ok=1;$('rules').close()};
+
+// Game
+const keep=()=>{const k='g.'+me+'.'+G.lv,l=ls.get('games.'+me)||[];ls.set(k,{cells:G.cells.join(''),s:G.s,h:G.h,end:G.end});if(!l.includes(G.lv))ls.set('games.'+me,[...l,G.lv].slice(-40))};
+function start(lv){
+  const L=level(lv),r=run(me,lv),g=ls.get('g.'+me+'.'+lv),P=L.N*L.N;
+  const o=ls.get('set.'+me)||{};
+  G={lv,L,s:r.s||g?.s||Date.now(),h:Math.max(r.h|0,g?.h|0),cells:g?.cells?.length===P?[...g.cells].map(Number):Array(P).fill(0),undo:[],tip:null,end:r.t||r.x?r:g?.end||null,check:o.check??true,auto:o.auto??false,next:0};
+  if(G.end)G.cells=G.cells.map((_,c)=>L.sol.has(c)?2:0);
+  else if(!r.s)save(me,{runs:{[lv]:{s:G.s}},live:{lv,q:0}});
+  keep();
+  $('gname').textContent=name(lv);$('board').style.gridTemplateColumns=`repeat(${L.N},minmax(0,1fr))`;$('board').className='';
+  $('board').innerHTML=L.R.map((x,c)=>{const N=L.N,k=c%N,w=c/N|0;return `<button class="c" tabindex="${c?-1:0}" data-i="${c}" style="background:${TONE[L.tone[x]][1]};--r:${w}"></button>`}).join('');
+  G.el=[...$('board').children];
+  G.edge=L.R.map((x,c)=>{const N=L.N;return 'c'+(c%N===N-1?' L0':L.R[c+1]!==x?' R':'')+(c>=N*N-N?' L1':L.R[c+N]!==x?' D':'')});
+  $('keys').hidden=!!G.end;$('done').hidden=!G.end;tip('');paint();show('game');tick();
+}
+const queens=()=>G.cells.flatMap((v,c)=>v===2?[c]:[]);
+function shown(qs=queens()){return G.cells.map((v,c)=>v||(G.auto&&qs.some(q=>G.L.info.hits[q][c])?1:0))}
+function clashes(qs){
+  const {units,of}=G.L.info,b=new Set(),N=G.L.N;
+  units.forEach(u=>{if(u.filter(c=>G.cells[c]===2).length>1)u.forEach(c=>b.add(c))});
+  qs.forEach(q=>neighbours(N,q).forEach(c=>{if(G.cells[c]===2){b.add(c);b.add(q)}}));return b;
+}
+function paint(){
+  const qs=queens(),v=shown(qs),b=clashes(qs),bad=G.check&&!G.end?b:new Set(),T=G.tip,L=G.L;
+  G.el.forEach((e,c)=>{
+    const k=G.edge[c]+(v[c]===2?' q':v[c]?' x':'')+(bad.has(c)?' bad':'')+(T?.see?.includes(c)?' see':'')+(T?.el?.includes(c)?' el':'');
+    if(e.className!==k)e.className=k;
+    if(e._v!==v[c]){e._v=v[c];e.innerHTML=['',EX,CROWN][v[c]]}
+    e.setAttribute('aria-label',`Row ${(c/L.N|0)+1}, column ${c%L.N+1}, ${TONE[L.tone[L.R[c]]][0]}, ${['empty','crossed out','queen'][v[c]]}`);
+  });
+  $('board').classList.toggle('hinting',!!T);$('undo').disabled=!G.undo.length;
+  return !b.size&&qs.length===L.N;
+}
+const tip=(t,T)=>{G.tip=T||null;$('tip').textContent=t};
+function change(f){
+  if(G.end)return;const old=[...G.cells];f();
+  if(old.every((v,c)=>v===G.cells[c]))return;
+  after(old);
+}
+function after(old){
+  if(old)G.undo.push(old);const n=G.cells.filter(v=>v===2).length;tip('');const win=paint();
+  if(win)return finish();
+  keep();if(n!==G.sent){G.sent=n;clearTimeout(G.tm);const g=G,s=me;G.tm=setTimeout(()=>g.end||save(s,{live:{lv:g.lv,q:g.sent}}),600)}
+}
+function finish(gave){
+  const now=Date.now();G.end=gave?{s:G.s,x:1,h:G.h,a:now}:{s:G.s,t:Math.max(1,now-G.s),h:G.h,a:now};
+  if(gave)G.cells=G.cells.map((_,c)=>G.L.sol.has(c)?2:0);
+  G.undo=[];tip('');keep();paint();if(!gave)$('board').classList.add('won');
+  $('keys').hidden=true;$('done').hidden=false;save(me,{runs:{[G.lv]:G.end},live:{lv:G.lv,q:0}});tick();
+}
+function drawDone(){
+  const lv=G.lv,st=standings(lv),i=st.f.indexOf(me),place=st.pts[me]?4-st.pts[me]:0,left=joined().filter(s=>!run(s,lv).t&&!run(s,lv).x&&s!==me).map(s=>seat(s).name);
+  const where=G.end.x?'':st.f.length<2?'You’re the first one in.':(['','Fastest','Second','Third'][place]||'')+(left.length?' so far.':'.');
+  put($('done'),`<h2>${G.end.x?'Here is the answer':'Solved in '+fmt(G.end.t)}</h2><p>${where} ${left.length?'Waiting for '+left.map(esc).join(' and ')+'.':''}</p>${rows(lv)}<button class="go" data-g="next">Next level</button><button class="alt" data-g="home">Scoreboard</button>`);
+}
+$('done').onclick=e=>{const a=e.target.closest('[data-g]')?.dataset.g;if(!a)return;const d=G.lv[0];diff=d;num[d]=freeLevel(d);if(a==='next')start(cur());else leave()};
+function leave(){if(G&&!G.end)keep();G=null;show('home')}
+$('back').onclick=()=>{num[G.lv[0]]=+G.lv.slice(1);leave()};
+$('undo').onclick=()=>{if(G.undo.length){G.cells=G.undo.pop();after()}};
+$('clear').onclick=()=>change(()=>G.cells.fill(0));
+$('help').onclick=()=>$('rules').showModal();
+$('gear').onclick=()=>{$('ck').checked=G.check;$('ax').checked=G.auto;$('quit').hidden=!!G.end;$('set').showModal()};
+$('ck').onchange=$('ax').onchange=()=>{G.check=$('ck').checked;G.auto=$('ax').checked;ls.set('set.'+me,{check:G.check,auto:G.auto});paint()};
+$('setok').onclick=()=>$('set').close();$('quit').onclick=()=>{$('set').close();finish(true)};
+function tick(){
+  if(!G)return;$('clock').textContent=G.end?.x?'–':fmt(G.end?.t??Date.now()-G.s);
+  const w=Math.ceil((G.next-Date.now())/1000);$('hint').disabled=w>0;$('hint').textContent=w>0?`Hint in ${w}`:'Hint';
+}
+setInterval(tick,250);
+
+// Taps cycle empty, X, queen. A drag marks or clears X’s.
+const B=$('board');let P=null;
+const at=(x,y)=>{const r=B.getBoundingClientRect(),N=G.L.N,k=(x-r.left)/r.width*N|0,w=(y-r.top)/r.height*N|0;return x<r.left||y<r.top||k>=N||w>=N?-1:w*N+k};
+const tap=c=>change(()=>{const v=shown()[c];G.cells[c]=v===0?1:v===1?2:0});
+const stroke=c=>{if(c<0)return;const v=G.cells[c];if(P.on&&!v)G.cells[c]=1;if(!P.on&&v===1)G.cells[c]=0};
+B.onpointerdown=e=>{if(!G||G.end||e.button>0||P)return;const c=at(e.clientX,e.clientY);if(c<0)return;P={id:e.pointerId,c,x:e.clientX,y:e.clientY,old:null};try{B.setPointerCapture(e.pointerId)}catch{}};
+B.onpointermove=e=>{
+  if(!P||e.pointerId!==P.id)return;const c=at(e.clientX,e.clientY);
+  if(!P.old){if(c===P.c||c<0)return;P.old=[...G.cells];P.on=G.cells[P.c]!==1;stroke(P.c)}
+  const w=B.clientWidth/G.L.N/3,n=Math.ceil(Math.hypot(e.clientX-P.x,e.clientY-P.y)/w)||1;
+  for(let i=1;i<=n;i++)stroke(at(P.x+(e.clientX-P.x)*i/n,P.y+(e.clientY-P.y)*i/n));
+  P.x=e.clientX;P.y=e.clientY;tip('');paint();
+};
+let touched=0;const up=e=>{if(!P||e.pointerId!==P.id)return;const p=P;P=null;touched=Date.now();if(!p.old){if(e.type==='pointerup')tap(p.c)}else if(p.old.some((v,c)=>v!==G.cells[c]))after(p.old)};
+B.onpointerup=up;B.onpointercancel=up;
+B.onclick=e=>{if(Date.now()-touched>500){const c=e.target.closest('.c');c&&tap(+c.dataset.i)}};
+B.onkeydown=e=>{const d={ArrowUp:-G.L.N,ArrowDown:G.L.N,ArrowLeft:-1,ArrowRight:1}[e.key],c=+e.target.dataset.i;if(!d)return;e.preventDefault();const n=c+d;if(n<0||n>=G.el.length||(Math.abs(d)===1&&(n/G.L.N|0)!==(c/G.L.N|0)))return;e.target.tabIndex=-1;G.el[n].tabIndex=0;G.el[n].focus()};
+
+// Hints
+$('hint').onclick=()=>{
+  if(G.end||G.next>Date.now())return;
+  const {L}=G,N=L.N,qs=queens(),col=u=>TONE[L.tone[u-2*N]][0],what=u=>u<N?'this row':u<2*N?'this column':col(u),line=u=>u<N?'row':'column',and=a=>a.slice(0,-1).join(', ')+' and '+a.at(-1),cap=t=>t[0].toUpperCase()+t.slice(1);
+  let t,T,wrong=qs.filter(q=>!L.sol.has(q)),x=[...L.sol].filter(c=>G.cells[c]===1);
+  if(wrong.length){t=wrong.length>1?'These queens are in the wrong place.':'This queen is in the wrong place.';T={see:wrong}}
+  else if(x.length){t='This X is a mistake. Take it off.';T={see:[x[0]]}}
+  else{
+    const m=nextMove(L.info,qs,c=>G.cells[c]===1);if(!m)return;T={see:m.see,el:m.el};
+    if(m.k==='one')t=m.u<2*N?`Only one square is left in ${what(m.u)}. A queen goes here.`:`Only one ${col(m.u)} square is left. A queen goes here.`;
+    if(m.k==='line')t=`All open ${col(m.u)} squares share one ${line(m.v)}. Cross out the dotted squares.`;
+    if(m.k==='own')t=`This ${line(m.u)} can only use ${col(m.v)}. Cross out ${col(m.v)} everywhere else.`;
+    if(m.k==='block')t=`A queen on ${m.el.length>1?'a dotted square':'the dotted square'} would leave no place in ${what(m.u)}. Cross ${m.el.length>1?'them':'it'} out.`;
+    if(m.k==='set')t=m.us[0]>=2*N?`${cap(and(m.us.map(col)))} fill these ${m.n} ${line(m.vs[0])}s. Cross out the dotted squares.`:`These ${m.n} ${line(m.us[0])}s only fit ${and(m.vs.map(col))}. Cross out the dotted squares.`;
+  }
+  G.h++;G.next=Date.now()+15000;tip(t,T);paint();keep();tick();
+};
+
+document.querySelectorAll('.crown').forEach(e=>e.innerHTML=CROWN.replace('<svg','<svg aria-hidden="true"'));
+// Rules pictures
+const mini=(N,reg,qs,bad)=>`<svg viewBox="0 0 ${N*20+4} ${N*20+4}" width="92"><rect width="${N*20+4}" height="${N*20+4}" rx="6" fill="#2b0a15"/>${[...reg].map((g,c)=>`<rect x="${c%N*20+2.500}" y="${(c/N|0)*20+2.500}" width="19" height="19" fill="${g==='.'?'#fff':TONE['abcdefghi'.indexOf(g)][1]}"/>`).join('')}${qs.map(q=>`<svg x="${q%N*20+4.500}" y="${(q/N|0)*20+4.500}" width="15" height="15" style="color:${bad?'#d3122e':'#2b0a15'}" ${CROWN.slice(5)}`).join('')}</svg>`;
+document.querySelectorAll('.rulesbox').forEach(b=>b.innerHTML=`<ul class="rules"><li>${mini(4,'.'.repeat(16),[1,7,8,14])}<span>Put one queen in every row and every column.</span></li><li>${mini(4,'eeccegccggdcgddd',[1,7,8,14])}<span>Put one queen in every colour.</span></li><li>${mini(4,'.'.repeat(16),[5,10],1)}<span>Queens never touch, not even at a corner.</span></li><li>${mini(4,'.'.repeat(16),[]).replace('</svg>',`<g fill="none" stroke="#2b0a15" stroke-width="2.500" stroke-linecap="round"><path d="M8 8l8 8m0-8l-8 8M28 8l8 8m0-8l-8 8M48 8l8 8m0-8l-8 8"/></g><svg x="24.500" y="44.500" width="15" height="15" style="color:#2b0a15" ${CROWN.slice(5)}</svg>`)}<span>Tap once for an X: no queen here. Tap twice for a queen. Slide to mark many X’s.</span></li></ul>`);
+
+// Start
+function arrive(){
+  if(ready)return draw();ready=true;
+  const s=me||ls.get('seat');
+  if(!s||!seat(s).name){me=null;show('who');return}
+  me=s;diff=ls.get('diff.'+s)||'e';resend();
+  if(boot.lv&&boot.view==='game')start(boot.lv);else show('home');
+}
+let boot={};
+async function begin(d){
+  boot=d||{};Object.assign(mem,boot.mem);if(boot.seat)me=boot.seat;
+  const net=window.familyNet;
+  if(net&&!net.room()){show('start');return}
+  const slow=setTimeout(()=>say(net?'Still connecting. Check your internet.':'Still connecting to the shared scores…'),10000);
+  if(net){
+    pre='fq.'+net.room().slice(0,6)+'.';db=net.open(net.room());$('invite').hidden=false;
+    db.status(on=>{clearTimeout(slow);sticky=on?'':'No connection. Scores catch up when you’re back online.';say('')});
+  }else try{db=window.claude?.use?await window.claude.use('db'):null}catch{db=null}
+  if(!db){clearTimeout(slow);mode='local';Object.assign(base,ls.get('local'));if(window.claude?.use)sticky='Not connected. Sign in to Claude and reopen this page to share scores.';say('');arrive();return}
+  mode='live';
+  db.collection('seats').onSnapshot(q=>{
+    const seen={};q.docs.forEach(x=>{if(SEATS.includes(x.id))seen[x.id]=x.data()});SEATS.forEach(s=>base[s]=isO(seen[s])?seen[s]:{});
+    if(!q.metadata.fromCache){clearTimeout(slow);if(!flush.said)say('')}
+    if(!q.metadata.fromCache||joined().length)arrive();
+    if(ready&&me&&!q.metadata.fromCache&&!seat(me).name&&view!=='edit'){me=null;G=null;show('who')}
+  },()=>{clearTimeout(slow);say('Lost the shared scores. Reload the page to reconnect.');arrive()});
+}
+$('newroom').onclick=()=>{window.familyNet.create();begin()};
+addEventListener('hashchange',()=>window.familyNet&&location.reload());
+$('invite').onclick=async()=>{
+  const url=window.familyNet.link();
+  try{if(navigator.share){await navigator.share({title:'Family Queens',text:'Play Queens with me:',url});return}}catch(e){if(e?.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);$('invite').textContent='Link copied'}catch{$('invite').textContent='Copy the address above'}
+  setTimeout(()=>$('invite').textContent='Invite',2500);
+};
+window.claude?.hot?.snapshot?.(()=>({mem,seat:me,view,lv:G?.lv}));
+window.claude?.hot?.ready?window.claude.hot.ready(begin):begin(window.claude?.hot?.data??{});
+}
+</script>
+</body></html>
